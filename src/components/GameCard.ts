@@ -7,7 +7,7 @@ import { requestUrl } from 'obsidian';
 
 import { AnimeItem, BookItem, MediaItem, CardSize, CardOrientation, CardStyle, SortField, LorebaseSettings, BadgePosition, MediaStatus, MangaItem, TvItem, CompletionDateBadgeFormat } from '../types';
 import { t, i18n } from '../localization';
-import { STATUS_CONFIG, RATING_EMOJI, CARD_SIZES, DEFAULT_COVER, DEFAULT_SETTINGS, HORIZONTAL_CARD_SIZES } from '../constants';
+import { STATUS_CONFIG, RATING_EMOJI, CARD_SIZES, DEFAULT_COVER, DEFAULT_SETTINGS, HORIZONTAL_CARD_SIZES, NEW_TAG } from '../constants';
 import {
     getSteamAppIdFromImageUrl,
     getSteamHorizontalImageCandidates,
@@ -488,7 +488,7 @@ export class GameCard {
             this.renderFavoriteBadge(getGroup(this.badges.favorite.position));
         }
 
-        if (this.game.tags?.includes('new')) {
+        if (this.game.tags?.includes(NEW_TAG)) {
             this.renderNewBadge(getGroup('top-right'));
         }
     }

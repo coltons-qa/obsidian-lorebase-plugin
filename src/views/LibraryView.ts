@@ -13,7 +13,7 @@ import { MetadataService } from '../services/MetadataService';
 import { isFileInFolder } from '../services/media/serviceUtils';
 import { Toolbar, ToolbarCallbacks } from '../components/Toolbar';
 import { GameCard } from '../components/GameCard';
-import { VIEW_TYPE_LIBRARY, VIRTUALIZATION_BUFFER, LOREBASE_ICON_ID, SERIES_COLORS, STATUS_CONFIG, RATING_EMOJI, DEFAULT_GAME_TAG_PRESETS, DEFAULT_SETTINGS } from '../constants';
+import { VIEW_TYPE_LIBRARY, VIRTUALIZATION_BUFFER, LOREBASE_ICON_ID, SERIES_COLORS, STATUS_CONFIG, RATING_EMOJI, DEFAULT_GAME_TAG_PRESETS, DEFAULT_SETTINGS, NEW_TAG } from '../constants';
 import { t, i18n } from '../localization';
 import { VirtualGrid, VirtualGridController, VirtualGroupedGrid } from './library/VirtualGrid';
 import { showMediaContextMenu } from './library/contextMenu';
@@ -1571,7 +1571,7 @@ export class LibraryView extends ItemView {
 
     private updateNewBadge(imageEl: HTMLElement, item: MediaItem): void {
         imageEl.querySelector('.lorebase-card-new-badge')?.remove();
-        if (!item.tags?.includes('new')) return;
+        if (!item.tags?.includes(NEW_TAG)) return;
 
         const group = this.getOrCreateBadgeGroup(imageEl, 'top-right');
         const badge = group.createDiv({ cls: 'lorebase-card-new-badge' });

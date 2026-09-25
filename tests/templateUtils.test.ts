@@ -242,6 +242,14 @@ describe('templateUtils', () => {
         expect(result).toBe(`---\ntype: "book"\nposter: "https://apple.example/a.jpg"\ncm_poster: "https://apple.example/a.jpg"\n---\n\nBody`);
     });
 
+    it('writes a list field, replacing an existing list', () => {
+        const rendered = `---\ntitle: "Hades"\ntags:\n  - "old"\n  - "older"\nstatus: "planned"\n---`;
+        expect(setFrontmatterField(rendered, 'tags', ['new']))
+            .toBe(`---\ntitle: "Hades"\ntags:\n  - "new"\nstatus: "planned"\n---`);
+        expect(setFrontmatterField(`---\ntitle: "Hades"\n---`, 'tags', ['new']))
+            .toBe(`---\ntitle: "Hades"\ntags:\n  - "new"\n---`);
+    });
+
     it('replaces a frontmatter field that is already present', () => {
         const rendered = `---\ncm_poster: true\ntitle: "Dune"\n---`;
         expect(setFrontmatterField(rendered, 'cm_poster', 'https://apple.example/b.jpg'))

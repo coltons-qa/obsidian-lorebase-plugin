@@ -544,6 +544,13 @@ export const FILTER_ICON_MAP = {
  */
 export const MAX_USER_RATING = 7;
 
+/**
+ * The tag that marks something new to look at: shows with a new season (the new-season
+ * check) and games Steam Sync just added. Cards with it show a NEW badge; it stays until
+ * removed by hand.
+ */
+export const NEW_TAG = 'new';
+
 /** Rating configuration with emojis and labels */
 const EMOJI_MASTERPIECE = '\u{1F92F}';
 const EMOJI_EXCELLENT = '\u{1F929}';

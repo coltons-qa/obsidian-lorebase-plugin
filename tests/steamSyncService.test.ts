@@ -557,6 +557,8 @@ describe('SteamSyncService', () => {
 
         for (const content of [portal, hades, celeste]) {
             expect(content.match(/^owned:/gm)).toHaveLength(1);
+            // New to the library: tagged so the card shows the NEW badge.
+            expect(content).toContain('tags:\n  - "new"');
         }
     });
 
@@ -680,6 +682,8 @@ describe('SteamSyncService', () => {
         expect(frontmatter?.status).toBe('completed');
         expect(frontmatter?.userRating).toBe(5);
         expect(frontmatter?.favorite).toBe(true);
+        // Only notes the sync creates are new; an updated note keeps its own tags.
+        expect(frontmatter?.tags).toBeUndefined();
     });
 
     it('uses one summary decision for ask duplicates', async () => {

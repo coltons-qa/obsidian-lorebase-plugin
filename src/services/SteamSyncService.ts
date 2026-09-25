@@ -1,5 +1,5 @@
 import { App, TFile } from 'obsidian';
-import { DEFAULT_SETTINGS } from '../constants';
+import { DEFAULT_SETTINGS, NEW_TAG } from '../constants';
 import type { GameStatus, LorebaseSettings, SteamSyncSettings } from '../types';
 import { ChoiceModal } from '../modals/IntegrationModals';
 import type { GameDetails } from './integrations/types';
@@ -795,7 +795,8 @@ export class SteamSyncService {
         for (const [key, value] of Object.entries(ownership)) {
             content = setFrontmatterField(content, key, value);
         }
-        return content;
+        // New to the library, so the card shows the NEW badge until the tag is removed.
+        return setFrontmatterField(content, 'tags', [NEW_TAG]);
     }
 
     private async buildTemplateValues(

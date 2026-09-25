@@ -5,6 +5,7 @@ import type { VideoService, VideoItem } from './VideoService';
 import type { TvItem, VideoPart } from '../types';
 import type { MediaSourceSelection } from './integrations/types';
 import { extractFrontmatterBlock } from './media/serviceUtils';
+import { NEW_TAG } from '../constants';
 
 export interface NewSeasonCheckResult {
     checked: number;
@@ -144,8 +145,8 @@ export class NewSeasonCheckService {
 
         // Add #new tag (stored without # prefix in frontmatter)
         const existingTags = this.readTags(frontmatter);
-        if (!existingTags.includes('new')) {
-            patch.tags = [...existingTags, 'new'];
+        if (!existingTags.includes(NEW_TAG)) {
+            patch.tags = [...existingTags, NEW_TAG];
         }
 
         // Update show-status from TMDB
