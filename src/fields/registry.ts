@@ -55,6 +55,12 @@ export interface FieldSpec {
      */
     legacyKeys?: string[] | Record<string, string[]>;
     item?: ItemBinding;
+    /**
+     * Whether a refresh from source updates a field that has no template checkbox to
+     * follow: `always` or `never`. Fields with a checkbox are refreshed when ticked or
+     * already present in the note.
+     */
+    refresh?: 'always' | 'never';
     /** Provider field name (as enrichment receives it) mapped to the YAML key it fills. */
     provider?: Record<string, string>;
     template?: TemplateSpec;
@@ -137,6 +143,7 @@ const releasedField = (quoted: boolean): Spec => ({
 const ratingField = (): Spec => ({
     name: 'rating',
     keys: ['rating'],
+    provider: { rating: 'rating' },
     template: { label: 'templateFieldRating', lines: ['rating: {{VALUE:rating}}'], defaultOn: true },
 });
 
@@ -216,6 +223,8 @@ const integrationSourceField = (kebab: boolean): Spec => {
     return {
         name: 'integrationSource',
         keys: [provider, id],
+        // The source identity is what a refresh or a source change is about.
+        refresh: 'always',
         legacyKeys: kebab ? { [provider]: ['integration_provider'], [id]: ['integration_id'] } : undefined,
         provider: { integration_provider: provider, integration_id: id },
         template: {
@@ -323,12 +332,13 @@ const GAME_FIELDS: Spec[] = [
         legacyKeys: ['steamAppId'],
         item: { prop: 'steamAppId', read: 'text', write: 'raw' },
         provider: { steamAppId: 'steam-app-id' },
+        refresh: 'always',
     },
     // No template: personal fields and structured lists the editor owns.
     { name: 'tags', keys: ['tags'], legacyKeys: ['tag'] },
     { name: 'started', keys: ['started'] },
     { name: 'finished', keys: ['finished'], legacyKeys: ['dateCompleted', 'completionDate'] },
-    { name: 'dlc', keys: ['dlc'] },
+    { name: 'dlc', keys: ['dlc'], provider: { dlc: 'dlc' }, refresh: 'always' },
     { name: 'relatedMedia', keys: ['related-media'], legacyKeys: ['related_media'] },
 ];
 
@@ -395,6 +405,7 @@ const videoFields = (kind: 'movies' | 'tv'): Spec[] => [
     {
         name: 'runtime',
         keys: ['runtime'],
+        provider: { runtime: 'runtime' },
         item: { prop: 'runtime', read: 'textOrEmpty', write: 'trimmed' },
         template: { label: 'templateFieldRuntime', lines: ['runtime: {{VALUE:runtime}}'], defaultOn: true },
     },
@@ -441,6 +452,7 @@ const tvOnlyFields = (): Spec[] => [
     {
         name: 'seasons',
         keys: ['seasons'],
+        provider: { seasons: 'seasons' },
         template: { label: 'templateFieldSeasons', lines: ['seasons: {{VALUE:seasons}}'], defaultOn: true },
     },
     {
@@ -480,8 +492,9 @@ const movieParts = (): Spec => ({
 
 const TV_EXTRA_FIELDS: Spec[] = [
     // No template: written by enrichment, the editor and the new-season check.
-    { name: 'networks', keys: ['networks'], legacyKeys: ['network'], provider: { networks: 'networks' } },
-    { name: 'showStatus', keys: ['show-status'], provider: { showStatus: 'show-status' } },
+    { name: 'networks', keys: ['networks'], legacyKeys: ['network'], provider: { networks: 'networks' }, refresh: 'never' },
+    // The new-season check skips shows TMDB marks as ended or canceled.
+    { name: 'showStatus', keys: ['show-status'], provider: { showStatus: 'show-status' }, refresh: 'always' },
     { name: 'seasonCurrent', keys: ['season-current'], legacyKeys: ['season_current'] },
 ];
 
@@ -738,4 +751,36 @@ export function getLegacyKeys(field: FieldSpec, key = field.keys[0]): string[] {
     if (!legacy) return [];
     if (Array.isArray(legacy)) return key === field.keys[0] ? legacy : [];
     return legacy[key] ?? [];
+}
+
+/** Kinds whose refresh follows the template; anime and manga keep merging everything. */
+const TEMPLATE_FOLLOWING_REFRESH: ReadonlySet<MediaKind> = new Set(['games', 'movies', 'tv', 'books']);
+
+/**
+ * The provider values a refresh should apply. A field with a template checkbox is updated
+ * when it is ticked in `selectedFields` or already present in the note; a field without
+ * one follows its `refresh` rule (default always); a value the kind declares no field for
+ * is dropped. Filtering before the merge, rather than skipping during it, keeps unticked
+ * fields out of the source snapshot too, so ticking one later fills it on the next
+ * refresh.
+ */
+export function filterRefreshValues(
+    kind: MediaKind,
+    values: Record<string, unknown>,
+    selectedFields: readonly string[],
+    current: Record<string, unknown>
+): Record<string, unknown> {
+    if (!TEMPLATE_FOLLOWING_REFRESH.has(kind)) return { ...values };
+    const selected = new Set(selectedFields.map((field) => (field === 'completionist' ? 'perfectionist' : field)));
+    const kept: Record<string, unknown> = {};
+    for (const [providerField, value] of Object.entries(values)) {
+        const field = FIELD_REGISTRY[kind].find((entry) => entry.provider && providerField in entry.provider);
+        if (!field || field.refresh === 'never') continue;
+        const key = field.provider![providerField];
+        const inNote = Object.prototype.hasOwnProperty.call(current, key);
+        if (field.refresh === 'always' || !field.template || selected.has(field.name) || inNote) {
+            kept[providerField] = value;
+        }
+    }
+    return kept;
 }

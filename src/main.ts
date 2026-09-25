@@ -46,6 +46,7 @@ import { buildSimpleTemplate, getDefaultTemplateFields, getEffectiveSimpleTempla
 import { mediaTypeToKind, synchronizeProviderMetadata } from './services/integrations/enrichment';
 import { extractFrontmatterBlock, isFileInFolder, resolveMediaType } from './services/media/serviceUtils';
 import { getMediaTypeInfo, MEDIA_TYPES } from './media/mediaTypes';
+import { filterRefreshValues } from './fields/registry';
 import { customizationFallbackKey, customizationKey } from './settings/customizationKeys';
 import type { FolderTypeEntry } from './services/media/serviceUtils';
 
@@ -1050,7 +1051,12 @@ export default class LorebasePlugin extends Plugin {
                 new Notice(t('noticeSourceFailed'));
                 return false;
             }
-            const incoming = { ...enrichment.values };
+            // Refresh follows the template: only ticked fields and fields the note already
+            // has are updated (see filterRefreshValues).
+            const selectedFields = this.getRefreshFieldSelection(kind);
+            const incoming = selectedFields
+                ? filterRefreshValues(kind, enrichment.values, selectedFields, current)
+                : { ...enrichment.values };
             if (current.cm_poster) {
                 delete incoming.poster;
                 delete incoming.poster_b;
@@ -1081,6 +1087,22 @@ export default class LorebasePlugin extends Plugin {
             new Notice(t('noticeSourceFailed'));
             return false;
         }
+    }
+
+    /**
+     * The template fields a refresh of `kind` should follow, or null to apply every
+     * provider value. An advanced (hand-written) template has no field list to follow;
+     * a disabled template means imports use the default fields, so refresh does too.
+     */
+    private getRefreshFieldSelection(kind: MediaKind): string[] | null {
+        const media = this.settings.integrations?.media?.[kind];
+        if (!media || media.templateMode === 'advanced') return null;
+        const fields = media.templateEnabled && Array.isArray(media.templateFields)
+            ? media.templateFields
+            : getDefaultTemplateFields(kind);
+        return getEffectiveSimpleTemplateFields(kind, fields, {
+            howLongToBeatEnabled: Boolean(media.howLongToBeatEnabled),
+        });
     }
 
     /**

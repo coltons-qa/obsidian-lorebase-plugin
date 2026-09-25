@@ -210,6 +210,9 @@ exports[`template output snapshots > combined enrichment alias map 1`] = `
   "director": [
     "author",
   ],
+  "dlc": [
+    "dlc",
+  ],
   "episode_total": [
     "episodes",
   ],
@@ -261,11 +264,20 @@ exports[`template output snapshots > combined enrichment alias map 1`] = `
   "publishers": [
     "publishers",
   ],
+  "rating": [
+    "rating",
+  ],
   "released": [
     "released",
   ],
+  "runtime": [
+    "runtime",
+  ],
   "season_total": [
     "season_total",
+  ],
+  "seasons": [
+    "seasons",
   ],
   "seriesPosition": [
     "series-position",
