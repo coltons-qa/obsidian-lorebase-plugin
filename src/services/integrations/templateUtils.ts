@@ -32,7 +32,7 @@ export function getEffectiveSimpleTemplateFields(
 
 /**
  * The simple template for a field selection, generated from the field registry. Lines
- * follow the order of `fields`; unknown, retired and manual fields emit nothing.
+ * follow the order of `fields`; unknown and manual fields emit nothing.
  */
 export function buildSimpleTemplate(kind: MediaKind, fields: string[]): string {
     return buildTemplateFromRegistry(kind, fields);

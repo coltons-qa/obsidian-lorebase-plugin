@@ -26,11 +26,6 @@ export interface TemplateSpec {
     defaultOn: boolean;
     /** Only offered when HowLongToBeat is enabled (games). */
     hltb?: boolean;
-    /**
-     * Still listed in settings and the default selection for compatibility, but the
-     * generator drops it, so ticking it does nothing.
-     */
-    retired?: boolean;
 }
 
 /**
@@ -408,7 +403,12 @@ const videoFields = (kind: 'movies' | 'tv'): Spec[] => [
         keys: ['author'],
         legacyKeys: ['director', 'directors'],
         provider: { director: 'author' },
-        template: { label: 'templateFieldDirector', lines: ['author: "{{VALUE:directors}}"'], defaultOn: true },
+        // For TV this is the show's creator (TMDB "created by"), as the editor labels it.
+        template: {
+            label: kind === 'tv' ? 'editCreator' : 'templateFieldDirector',
+            lines: ['author: "{{VALUE:directors}}"'],
+            defaultOn: true,
+        },
     },
     {
         name: 'actors',
@@ -469,11 +469,13 @@ const tvOnlyFields = (): Spec[] => [
     },
 ];
 
-/** Movie parts were discarded from the library during the migration. */
+/**
+ * Movie parts were discarded from the library during the migration. The key stays known
+ * so a save can clear it from an old note; there is no template checkbox for it.
+ */
 const movieParts = (): Spec => ({
     name: 'movieParts',
     keys: ['movie_parts'],
-    template: { label: 'templateFieldMovieParts', lines: [], defaultOn: true, retired: true },
 });
 
 const TV_EXTRA_FIELDS: Spec[] = [
@@ -683,7 +685,7 @@ export function getSettingsTemplateFields(
 /** Every field the generator accepts (the allowed set), without the HowLongToBeat ones. */
 export function getAllowedTemplateFields(kind: MediaKind): string[] {
     return getTemplateFields(kind)
-        .filter((field) => !field.template?.hltb && !field.template?.retired)
+        .filter((field) => !field.template?.hltb)
         .map((field) => field.name);
 }
 
@@ -696,7 +698,7 @@ export function getDefaultOnTemplateFields(kind: MediaKind): string[] {
 
 /**
  * The simple template for a field selection. Lines come out in the order the fields are
- * listed; unknown, retired and manual fields contribute nothing.
+ * listed; unknown and manual fields contribute nothing.
  */
 export function buildTemplateFromRegistry(kind: MediaKind, fields: readonly string[]): string {
     const lines: string[] = ['---'];
@@ -706,7 +708,7 @@ export function buildTemplateFromRegistry(kind: MediaKind, fields: readonly stri
         if (seen.has(name)) continue;
         seen.add(name);
         const field = FIELD_REGISTRY[kind].find((entry) => entry.name === name);
-        if (!field?.template || field.template.retired) continue;
+        if (!field?.template) continue;
         lines.push(...field.template.lines);
     }
     lines.push('---');

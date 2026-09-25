@@ -1059,10 +1059,6 @@ exports[`template output snapshots > settings checkbox lists 1`] = `
       "label": "templateFieldRepeatable",
     },
     {
-      "key": "movieParts",
-      "label": "templateFieldMovieParts",
-    },
-    {
       "key": "integrationSource",
       "label": "templateFieldIntegrationSource",
     },
@@ -1110,7 +1106,7 @@ exports[`template output snapshots > settings checkbox lists 1`] = `
     },
     {
       "key": "director",
-      "label": "templateFieldDirector",
+      "label": "editCreator",
     },
     {
       "key": "actors",
