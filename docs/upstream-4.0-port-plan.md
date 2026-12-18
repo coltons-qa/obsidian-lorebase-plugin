@@ -133,21 +133,21 @@ Phases run in order. Within a phase, tasks with different owners can run at the 
 
 Owner: **Colton**. Can start now, alongside Phase 2.
 
-- [ ] **Explore the redesigned editors.** Open several notes of each type and use the new editor layout. Try it on a phone too if possible (General, Personal and More tabs). Note what you'd want in the fork's editors.
+- [x] **Explore the redesigned editors.** Open several notes of each type and use the new editor layout. Try it on a phone too if possible (General, Personal and More tabs). Note what you'd want in the fork's editors.
        **Colton's Notes:** I like the heart favorite button in quick settings over my toggle. Not sure the purpose of the to be released button -- I guess for future projects that may not have a documented release date yet? Let's chat aout whether to include it. I like removing the top box with writable basic details like title / year / series in the editor, with the more subtle way to edit those on the card in the editor view. I noticed the HLTB box is labeled HLTB, which is more accurate than "progress" in my fork. I also like the More rich progress box for games. I like the new episode tracker. 
-- [ ] **Explore the single add flow.** Add → search, manual and import tabs.
+- [x] **Explore the single add flow.** Add → search, manual and import tabs.
        I don't really see what's particularly different here? A few things are rearranged but it's basically the same. Let's chat in case there's something I'm missing.
-- [ ] **Explore card layout previews.** Settings → Cards; drag elements, change description lines and grid size.
+- [x] **Explore card layout previews.** Settings → Cards; drag elements, change description lines and grid size.
        I like the more advanced card editor/preview in settings, particularly differentiating desktop and mobile settings
-- [ ] **Explore statistics.** The new dashboard; rearrange and resize blocks.
+- [x] **Explore statistics.** The new dashboard; rearrange and resize blocks.
        I like most of the new dashboard and would like to implement a lot of it. That said, I know it will be a lot different from upstream since so much depends on how the library is structured. Let's put this near the end of the work.
-- [ ] **Explore reorganized settings.** Including the template editor's property renaming and note preview.
+- [x] **Explore reorganized settings.** Including the template editor's property renaming and note preview.
        I like the look, feel, and usability of the reorganized settings. Don't really care about the template editor/note preview stuff. I especially like the Integrations settings and the dot indicator to quickly tell at a glance which integrations are active
-- [ ] **Explore search and filters.** Filter conditions, sorting, grouping, saved views, typing an author or developer to filter.
+- [x] **Explore search and filters.** Filter conditions, sorting, grouping, saved views, typing an author or developer to filter.
        Let's revisit this later. It's lower priority, and I'll likely want my own customizations more than directcopying what's in 4.x
-- [ ] **Look at the no-note Nice to have items:** bookshelf view, release calendar, custom groups, episode tracking, title priority. PlayStation trophies needs a PSN account connected in desktop Obsidian. Decide for each: port, drop, or discuss.
+- [x] **Look at the no-note Nice to have items:** bookshelf view, release calendar, custom groups, episode tracking, title priority. PlayStation trophies needs a PSN account connected in desktop Obsidian. Decide for each: port, drop, or discuss.
        bookshelf view - drop. release calendar - port. custom groups - port. episode tracking - port. priority - port. trophies - port. 
-- [ ] **Jot down impressions** next to each item in this doc, or on the triage page, before the Phase 5 discussion.
+- [x] **Jot down impressions** next to each item in this doc, or on the triage page, before the Phase 5 discussion.
 
 ### Phase 2: Clear-cut fixes
 
@@ -166,7 +166,12 @@ Owner: **Claude**. Each task is its own branch. Suggested order is top to bottom
 - [x] **Catch async button errors.** Port `c872a7d`: add `src/utils/actionHandler.ts` and use it on settings buttons that run async work. Apply it to the fork's own settings sections, which differ from upstream's.
   - Split up. The fork has about 80 unguarded async spots in settings, and nearly all can only fail by failing to save. So PR 1 makes `saveSettings` show a notice with the reason when a save fails. Wrapping individual buttons moved to Phase 5, under reorganized settings.
 - [x] **Fix card scroll jumps.** Moved to Phase 6: it depends on card layout previews and custom groups.
-- [ ] **Add partial dates.** Port `9e8d8c0`: `src/utils/personalDates.ts`, the date picker and completion date modal changes, CSS and tests. Make sure every date field that can hold a partial value is declared in the field registry, and that sorting and the stats window handle year-only and year-month values. Confirm with Colton how an unknown date should be written to frontmatter before writing that part.
+- [x] **Add partial dates.** Port `9e8d8c0`: `src/utils/personalDates.ts`, the date picker and completion date modal changes, CSS and tests. Make sure every date field that can hold a partial value is declared in the field registry, and that sorting and the stats window handle year-only and year-month values. Confirm with Colton how an unknown date should be written to frontmatter before writing that part.
+  - Done on `port/partial-dates`, stacked on `port/secret-storage`. Tested in the second test vault.
+  - Frontmatter keeps a full date, filled in with the earliest missing part (`2026` → `2026-01-01`, `2026-12` → `2026-12-01`). A `started-precision` or `finished-precision` key (`year` or `month`) records the partial date so the editor shows it as entered. Exact dates have no precision key. Upstream instead writes `2026` or `2026-12` straight into the date key.
+  - Covers games, movies and TV, books and manga, and anime. Release dates are unchanged.
+  - Left out: upstream's `unknown` value and its completion date modal (an unknown date stays blank), and the quarter option, which upstream uses only for release dates.
+  - Stats count a year-only date in January and a month-only date on the 1st. Revisit when statistics are ported if that matters.
 
 ### Phase 3: Discussion round one
 
@@ -223,5 +228,7 @@ Owner: **Claude**.
 
 Add one line per decision: date, item, decision, who.
 
+- 2026-12-17: Partial dates, store a full date plus a `<field>-precision` companion key rather than a partial value, Colton.
+- 2026-12-17: Unknown dates, leave the date blank rather than writing an explicit `unknown`, Colton.
 - 2026-12-17: Card scroll jumps fix, deferred to Phase 6 until card layout previews and custom groups are ported, Colton.
 - 2026-12-17: Async button errors, save-failure notice in PR 1 and per-button wrapping moved to Phase 5, Colton.
