@@ -33,6 +33,7 @@ So every port has to be translated: any new note field must be added to the regi
 
 - **Branches and PRs:** each task gets its own branch, stacked on the previous task's branch (the first one is based on `personal`), so each PR shows only its own changes. Colton reviews before every commit. Don't merge anything into `personal`; Colton reviews and merges the stack later. PRs go to Colton's fork (`coltons-qa/obsidian-lorebase-plugin`), never upstream. The `gh` token can push but can't create PRs, so Claude pushes the branch and gives Colton the PR title, description and base branch, and Colton opens it. Small, closely related follow-ups can go onto an existing branch and PR instead of a new one.
 - **Reading upstream code:** each feature in 4.0.0 is one upstream commit (table below). Use `git show <hash>` to see the change and `git show 4.0.1:<path>` to read a file as released. Don't cherry-pick: the commits sit on top of 3.0.1 code the fork has since rewritten, so adapt the change instead.
+- **Dependencies on other upstream work:** if a task turns out to need code from another upstream feature the fork doesn't have yet, check whether that feature, or similar work, is already scheduled for a later phase. If it is, stop, discard the attempt, and move the task into that later phase, noting which features it waits on. Tell Colton when this happens.
 - **Checks before calling a task done:** `npm run typecheck` and `npm test`. Port upstream's tests for the feature where they apply, renamed to the fork's keys.
 - **Bundle:** when testing in a separate vault, don't commit a rebuilt `main.js` or root `styles.css` with each task. Restore them (`git checkout -- main.js styles.css`) after building, and make one "Rebuild bundle" commit at a stopping point. When testing on the live vault, rebuild per commit instead.
 - **Deploying:** `npm run deploy` builds and copies the plugin into the folder named in `.deploy-target`, which is Colton's real iCloud vault ("My Brain"). Don't deploy unless Colton asks. To try a build safely, copy `main.js`, `manifest.json` and `styles.css` into the test vault's plugin folder instead.
@@ -164,7 +165,7 @@ Owner: **Claude**. Each task is its own branch. Suggested order is top to bottom
   - No separate branch. The only guard that applied was the Secret Storage version check, already in PR 1. A search of the fork found no other Obsidian API newer than its minimum, 1.7.0. The commit's Integrations note went into PR 1.
 - [x] **Catch async button errors.** Port `c872a7d`: add `src/utils/actionHandler.ts` and use it on settings buttons that run async work. Apply it to the fork's own settings sections, which differ from upstream's.
   - Split up. The fork has about 80 unguarded async spots in settings, and nearly all can only fail by failing to save. So PR 1 makes `saveSettings` show a notice with the reason when a save fails. Wrapping individual buttons moved to Phase 5, under reorganized settings.
-- [ ] **Fix card scroll jumps.** Port `93849c5`: the virtual grid rewrite plus `SmoothScroll`, `VirtualCardCache`, `cardReflow`, `BackToTop`, `preserveScroll` and the dropdown lifecycle, with their tests. The fork barely changed `src/views/library/VirtualGrid.ts`, so this should port cleanly. `cac7f8d` later touches `VirtualGrid.ts` too; check that diff while you're here.
+- [x] **Fix card scroll jumps.** Moved to Phase 6: it depends on card layout previews and custom groups.
 - [ ] **Add partial dates.** Port `9e8d8c0`: `src/utils/personalDates.ts`, the date picker and completion date modal changes, CSS and tests. Make sure every date field that can hold a partial value is declared in the field registry, and that sorting and the stats window handle year-only and year-month values. Confirm with Colton how an unknown date should be written to frontmatter before writing that part.
 
 ### Phase 3: Discussion round one
@@ -208,6 +209,11 @@ Owner: **Both**. Needs Phase 1 done.
 Owner: **Claude**.
 
 - [ ] **Implement decisions from Phase 5.** Larger features (editors, add flow, statistics, settings) may each need their own plan before coding.
+- [ ] **Fix card scroll jumps.** Port `93849c5`: the virtual grid rewrite plus `SmoothScroll`, `VirtualCardCache`, `cardReflow`, `BackToTop`, `preserveScroll` and the dropdown lifecycle, with their tests. `cac7f8d` later touches `VirtualGrid.ts` too; check that diff while you're here.
+  - Do this after card layout previews (`cf7b2bb`) and custom groups (`92e92aa`) are ported. The fix uses `cardGridWidthCss` from `src/services/media/cardGrid.ts` and `GameCard.setImageLoadingPriority`, both from card layout previews, and `getGroupSpacing` from `src/views/library/groupSpacing.ts`, from custom groups.
+  - It also removes `setLayoutResizing` from the virtual grid. The fork's `src/views/LibraryView.ts` still calls it, so change those calls the way upstream did in `cde75e0`.
+  - Six of its test files need the `happy-dom` dev dependency, which upstream added in `cde75e0`.
+  - The fork's `VirtualGrid.ts`, `ScrollManager.ts` and `LorebaseDropdown.ts` match upstream's versions right before this commit, so once those features are in, the commit should apply with few changes.
 
 ### Parked
 
@@ -216,3 +222,6 @@ Owner: **Claude**.
 ## Decision log
 
 Add one line per decision: date, item, decision, who.
+
+- 2026-12-17: Card scroll jumps fix, deferred to Phase 6 until card layout previews and custom groups are ported, Colton.
+- 2026-12-17: Async button errors, save-failure notice in PR 1 and per-button wrapping moved to Phase 5, Colton.
