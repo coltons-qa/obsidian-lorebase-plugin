@@ -2,6 +2,7 @@ import { Notice, Setting, setIcon } from 'obsidian';
 import { t, type TranslationKey } from '../../localization';
 import type { IntegrationTemplateSettings } from '../../types';
 import { IntegrationService } from '../../services/IntegrationService';
+import { getSecretStorage } from '../../services/CredentialStore';
 import {
     buildIntegrationDiagnosticReport,
     clearIntegrationDiagnostics,
@@ -205,6 +206,23 @@ function syncSimpleTemplate(
     media.template = buildSimpleTemplate(kind, media.templateFields);
 }
 
+/** Says where API keys are kept, since Secret Storage keys don't follow the vault to other devices. Ported from upstream 4.0.1. */
+function renderCredentialStorageNotice(context: SettingsSectionContext, container: HTMLElement): void {
+    const secretStorage = getSecretStorage(context.app);
+    const text = secretStorage ? {
+        en: 'API keys are kept on this device in Obsidian’s secure storage (Secret Storage). On another device, you may need to enter them again.',
+        ru: 'API-ключи хранятся на этом устройстве в защищённом хранилище Obsidian (Secret Storage). На другом устройстве может потребоваться ввести их заново.',
+        uk: 'API-ключі зберігаються на цьому пристрої в захищеному сховищі Obsidian (Secret Storage). На іншому пристрої може знадобитися ввести їх знову.',
+    } : {
+        en: 'This Obsidian version stores API keys in plugin settings. Obsidian 1.11.4 or newer is required for Secret Storage.',
+        ru: 'В этой версии Obsidian ключи хранятся в настройках плагина. Для Secret Storage требуется Obsidian 1.11.4 или новее.',
+        uk: 'У цій версії Obsidian ключі зберігаються в налаштуваннях плагіна. Для Secret Storage потрібен Obsidian 1.11.4 або новіший.',
+    };
+    const notice = container.createDiv({ cls: 'lorebase-credential-storage-notice' });
+    setIcon(notice.createSpan({ attr: { 'aria-hidden': 'true' } }), secretStorage ? 'shield-check' : 'info');
+    notice.createDiv({ text: text[context.plugin.settings.language] ?? text.en });
+}
+
 export function renderIntegrationsSection(context: SettingsSectionContext, container: HTMLElement): void {
     const integrations = context.plugin.settings.integrations;
     if (!integrations) return;
@@ -212,6 +230,7 @@ export function renderIntegrationsSection(context: SettingsSectionContext, conta
     const integrationService = new IntegrationService(context.app, () => context.plugin.settings);
 
     context.createSectionHeader(container, ICON_INTEGRATIONS, t('settingsIntegrations'));
+    renderCredentialStorageNotice(context, container);
 
     new Setting(container)
         .setName(t('settingsIntegrationsEnable'))

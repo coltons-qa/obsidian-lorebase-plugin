@@ -36,6 +36,7 @@ export interface FilterableMediaItem {
 const BUILTIN_FIELDS = new Set([
     'type', 'title', 'name', 'status', 'favorite', 'cm_poster',
     'started', 'datestarted', 'start_date', 'finished', 'datefinished', 'finish_date',
+    'started-precision', 'finished-precision',
     'datecompleted', 'dateread', 'readdate', 'completeddate', 'datewatched', 'watched',
     'tags', 'genres', 'genre', 'year', 'rating', 'userrating', 'rating_user', 'gameseries',
 ]);

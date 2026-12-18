@@ -3,6 +3,17 @@ import { i18n, t } from '../localization';
 
 type DatePickerMode = 'days' | 'months' | 'years';
 
+/** How precise the chosen date is. `day` is a full date; the others are partial. */
+type DatePrecision = 'day' | 'month' | 'year';
+
+export interface DatePickerOptions {
+    /**
+     * Allow a year (`2026`) or year and month (`2026-12`) instead of a full date. The
+     * picker reports partial values in that form; callers decide how to store them.
+     */
+    allowPartial?: boolean;
+}
+
 interface DateParts {
     year: number;
     month: number;
@@ -14,6 +25,7 @@ export class HierarchicalDatePicker {
     private mode: DatePickerMode = 'days';
     private viewYear = new Date().getFullYear();
     private viewMonth = new Date().getMonth();
+    private precision: DatePrecision = 'day';
 
     private readonly onInputClick = (event: MouseEvent): void => {
         event.preventDefault();
@@ -37,7 +49,7 @@ export class HierarchicalDatePicker {
         const raw = this.input.value.trim();
         if (!raw) this.onChange('');
         else {
-            const parsed = parseManualDate(raw);
+            const parsed = this.parseValue(raw);
             if (parsed) this.onChange(parsed);
         }
         if (!this.popover) return;
@@ -90,8 +102,10 @@ export class HierarchicalDatePicker {
         private readonly input: HTMLInputElement,
         private readonly trigger: HTMLButtonElement,
         private readonly getValue: () => string,
-        private readonly onChange: (value: string) => void
+        private readonly onChange: (value: string) => void,
+        private readonly options: DatePickerOptions = {}
     ) {
+        if (options.allowPartial) this.input.title = t('datePartialHint');
         this.input.setAttribute('aria-haspopup', 'dialog');
         this.trigger.setAttribute('aria-haspopup', 'dialog');
         this.input.addEventListener('click', this.onFieldClick);
@@ -113,9 +127,15 @@ export class HierarchicalDatePicker {
     }
 
     syncInput(value: string = this.getValue()): void {
-        const selected = parseIsoDate(value);
         const isDayFirst = i18n.getLanguage() === 'ru' || i18n.getLanguage() === 'uk';
         this.input.placeholder = isDayFirst ? 'дд.мм.гггг' : 'mm/dd/yyyy';
+        const partial = this.options.allowPartial ? formatPartialDateForInput(value) : null;
+        if (partial) {
+            this.input.value = partial;
+            this.input.toggleClass('is-empty', false);
+            return;
+        }
+        const selected = parseIsoDate(value);
         this.input.value = selected
             ? isDayFirst
                 ? `${String(selected.day).padStart(2, '0')}.${String(selected.month).padStart(2, '0')}.${selected.year}`
@@ -132,7 +152,7 @@ export class HierarchicalDatePicker {
             this.syncInput('');
             return true;
         }
-        const parsed = parseManualDate(raw);
+        const parsed = this.parseValue(raw);
         if (!parsed) {
             this.input.addClass('is-invalid');
             return false;
@@ -147,12 +167,29 @@ export class HierarchicalDatePicker {
         this.input.focus();
     }
 
+    /** The notice shown when this picker's text can't be read as a date. */
+    get validationMessage(): string | null {
+        return this.options.allowPartial ? t('datePartialInvalid') : null;
+    }
+
+    private parseValue(raw: string): string | null {
+        return parseManualDate(raw) ?? (this.options.allowPartial ? parseManualPartialDate(raw) : null);
+    }
+
     private open(): void {
         const selected = parseIsoDate(this.getValue());
         const initial = selected ?? todayParts();
         this.viewYear = initial.year;
         this.viewMonth = initial.month - 1;
         this.mode = 'days';
+        this.precision = 'day';
+        const partial = this.options.allowPartial ? parsePartialIso(this.getValue()) : null;
+        if (partial) {
+            this.viewYear = partial.year;
+            if (partial.month) this.viewMonth = partial.month - 1;
+            this.precision = partial.month ? 'month' : 'year';
+            this.mode = partial.month ? 'months' : 'years';
+        }
 
         this.popover = document.body.createDiv({
             cls: 'lorebase-date-picker-popover',
@@ -203,6 +240,7 @@ export class HierarchicalDatePicker {
         popover.empty();
         popover.toggleClass('is-month-view', this.mode === 'months');
         popover.toggleClass('is-year-view', this.mode === 'years');
+        if (this.options.allowPartial) this.renderPrecision(popover);
 
         const header = popover.createDiv({ cls: 'lorebase-date-picker-header' });
         const label = header.createEl('button', {
@@ -237,6 +275,26 @@ export class HierarchicalDatePicker {
         clear.addEventListener('click', () => this.selectValue(''));
 
         this.positionPopover();
+    }
+
+    private renderPrecision(popover: HTMLElement): void {
+        const row = popover.createDiv({ cls: 'lorebase-date-precision' });
+        const choices = [
+            ['day', t('datePrecisionExact')],
+            ['month', t('datePrecisionMonth')],
+            ['year', t('datePrecisionYear')],
+        ] as const;
+        for (const [precision, label] of choices) {
+            const button = row.createEl('button', {
+                text: label,
+                attr: { type: 'button', 'aria-pressed': String(this.precision === precision) },
+            });
+            button.addEventListener('click', () => {
+                this.precision = precision;
+                this.mode = precision === 'year' ? 'years' : precision === 'month' ? 'months' : 'days';
+                this.render();
+            });
+        }
     }
 
     private createNavigationButton(container: HTMLElement, iconName: string, direction: -1 | 1): void {
@@ -303,7 +361,7 @@ export class HierarchicalDatePicker {
 
     private renderMonths(popover: HTMLElement): void {
         const grid = popover.createDiv({ cls: 'lorebase-date-picker-grid is-months' });
-        const selected = parseIsoDate(this.getValue());
+        const selected = parseIsoDate(this.getValue()) ?? parsePartialIso(this.getValue());
         const formatter = new Intl.DateTimeFormat(getLocale(), { month: 'short' });
         for (let month = 0; month < 12; month++) {
             const button = grid.createEl('button', {
@@ -314,6 +372,10 @@ export class HierarchicalDatePicker {
             button.toggleClass('is-selected', selected?.year === this.viewYear && selected.month === month + 1);
             button.addEventListener('click', () => {
                 this.viewMonth = month;
+                if (this.precision === 'month') {
+                    this.selectValue(`${this.viewYear}-${String(month + 1).padStart(2, '0')}`);
+                    return;
+                }
                 this.mode = 'days';
                 this.render();
             });
@@ -322,7 +384,7 @@ export class HierarchicalDatePicker {
 
     private renderYears(popover: HTMLElement): void {
         const grid = popover.createDiv({ cls: 'lorebase-date-picker-grid is-years' });
-        const selected = parseIsoDate(this.getValue());
+        const selected = parseIsoDate(this.getValue()) ?? parsePartialIso(this.getValue());
         const decadeStart = Math.floor(this.viewYear / 10) * 10;
         for (let year = decadeStart - 2; year <= decadeStart + 13; year++) {
             const button = grid.createEl('button', {
@@ -334,6 +396,10 @@ export class HierarchicalDatePicker {
             button.toggleClass('is-selected', selected?.year === year);
             button.addEventListener('click', () => {
                 this.viewYear = year;
+                if (this.precision === 'year') {
+                    this.selectValue(String(year));
+                    return;
+                }
                 this.mode = 'months';
                 this.render();
             });
@@ -357,7 +423,7 @@ export function validateDatePickers(pickers: HierarchicalDatePicker[]): boolean 
             : language === 'uk'
                 ? 'Введіть коректну дату у форматі дд.мм.рррр'
                 : 'Enter a valid date in mm/dd/yyyy format';
-        new Notice(message);
+        new Notice(picker.validationMessage ?? message);
         picker.focus();
         return false;
     }
@@ -385,6 +451,39 @@ function parseManualDate(value: string): string | null {
     const date = new Date(year, month - 1, day);
     if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
     return toIsoDate({ year, month, day });
+}
+
+/**
+ * Shows a partial value (`2026` or `2026-12`) in the order full dates use: `2026`,
+ * `12/2026` or `12.2026`. Returns null for anything that isn't a partial date.
+ */
+export function formatPartialDateForInput(value: string): string | null {
+    const partial = parsePartialIso(value);
+    if (!partial) return null;
+    if (!partial.month) return String(partial.year);
+    const isDayFirst = i18n.getLanguage() === 'ru' || i18n.getLanguage() === 'uk';
+    return `${String(partial.month).padStart(2, '0')}${isDayFirst ? '.' : '/'}${partial.year}`;
+}
+
+/** Reads typed partial dates: `2026`, `2026-12`, `12/2026` or `12.2026`. */
+export function parseManualPartialDate(value: string): string | null {
+    const normalized = value.trim();
+    if (/^[1-9]\d{3}$/.test(normalized)) return normalized;
+    const yearFirst = /^([1-9]\d{3})[./-](\d{1,2})$/.exec(normalized);
+    const monthFirst = /^(\d{1,2})[./-]([1-9]\d{3})$/.exec(normalized);
+    const year = yearFirst?.[1] ?? monthFirst?.[2];
+    const month = Number(yearFirst?.[2] ?? monthFirst?.[1]);
+    if (!year || !Number.isInteger(month) || month < 1 || month > 12) return null;
+    return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+/** Reads a partial value as the picker reports it: `2026` or `2026-12`. */
+function parsePartialIso(value: string): { year: number; month: number | null } | null {
+    const match = /^([1-9]\d{3})(?:-(\d{2}))?$/.exec(value.trim());
+    if (!match) return null;
+    const month = match[2] ? Number(match[2]) : null;
+    if (month !== null && (month < 1 || month > 12)) return null;
+    return { year: Number(match[1]), month };
 }
 
 function parseIsoDate(value: string): DateParts | null {

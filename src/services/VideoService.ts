@@ -8,6 +8,7 @@ import { getRandomItem, parseNumber, parseRelatedMedia, parseUserRating, parseYe
 import { collectFieldTags, collectTags, getAllMarkdownFiles, mapInFrameBatches, readFrontmatterValue } from './media/serviceUtils';
 import { upsertMarkdownSection } from './markdownSections';
 import { keyOf, readBoundFields, trimmedOrNull, writeBoundFields, writeNamedField } from '../fields/frontmatterIO';
+import { readDatePrecision } from '../utils/personalDates';
 
 export type VideoMediaType = 'movie' | 'tv';
 export type VideoItem = MovieItem | TvItem;
@@ -102,6 +103,8 @@ export class VideoService {
                 tags: collectTags(metadata, cache?.tags),
                 started: this.readDateText(metadata, [keyOf(K, 'started')]),
                 finished: this.readDateText(metadata, [keyOf(K, 'finished')]),
+                startedPrecision: readDatePrecision(metadata[keyOf(K, 'startedPrecision')]),
+                finishedPrecision: readDatePrecision(metadata[keyOf(K, 'finishedPrecision')]),
                 integrationProvider: this.normalizeProvider(this.readText(metadata, [keyOf(K, 'integrationSource', 0)])),
                 integrationId: this.readText(metadata, [keyOf(K, 'integrationSource', 1)]),
                 parts,
@@ -204,8 +207,15 @@ export class VideoService {
         if ('tags' in updates) write('tags', this.normalizedListOrNull(updates.tags, true));
         if ('status' in updates) write('status', updates.status);
         if ('userRating' in updates) write('userRating', updates.userRating);
-        if ('started' in updates) write('started', this.normalizeDateString(String(updates.started ?? '')) || null);
-        if ('finished' in updates) write('finished', this.normalizeDateString(String(updates.finished ?? '')) || null);
+        // A date written without a precision is exact, so its precision key is cleared.
+        if ('started' in updates) {
+            write('started', this.normalizeDateString(String(updates.started ?? '')) || null);
+            write('startedPrecision', readDatePrecision(updates.startedPrecision));
+        }
+        if ('finished' in updates) {
+            write('finished', this.normalizeDateString(String(updates.finished ?? '')) || null);
+            write('finishedPrecision', readDatePrecision(updates.finishedPrecision));
+        }
         if ('releaseDate' in updates) write('released', trimmedOrNull(this.normalizeDateString(String(updates.releaseDate ?? ''))));
         // Director and cast are stored as YAML lists; the director lives under the
         // consolidated `author` key.

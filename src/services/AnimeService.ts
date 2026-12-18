@@ -12,6 +12,8 @@ import { extractSimpleFrontmatter } from './media/libraryViewState';
 import { getRandomItem, parseNumber, parseRelatedMedia, parseUserRating, parseYear, serializeRelatedMedia } from './media/parsers';
 import { collectFieldTags, collectTags, getAllMarkdownFiles, isTruthy, mapInFrameBatches, normalizeCacheTags } from './media/serviceUtils';
 import { upsertMarkdownSection } from './markdownSections';
+import { keyOf } from '../fields/frontmatterIO';
+import { readDatePrecision } from '../utils/personalDates';
 
 export class AnimeService {
     private app: App;
@@ -304,6 +306,8 @@ export class AnimeService {
                 studios,
                 started,
                 finished,
+                startedPrecision: readDatePrecision(metadata[keyOf('anime', 'startedPrecision')]),
+                finishedPrecision: readDatePrecision(metadata[keyOf('anime', 'finishedPrecision')]),
                 dateAdded,
                 dateWatched,
                 tags,
@@ -397,11 +401,16 @@ export class AnimeService {
         if ('episodeCurrent' in updates) frontmatterUpdates.episode_current = updates.episodeCurrent;
         if ('episodeTotal' in updates) frontmatterUpdates.episode_total = updates.episodeTotal;
         if ('sourceUrl' in updates) frontmatterUpdates.source_url = updates.sourceUrl;
-        if ('started' in updates) frontmatterUpdates.started = this.normalizeDateString(updates.started ?? '') || null;
+        // A date written without a precision is exact, so its precision key is cleared.
+        if ('started' in updates) {
+            frontmatterUpdates.started = this.normalizeDateString(updates.started ?? '') || null;
+            frontmatterUpdates[keyOf('anime', 'startedPrecision')] = readDatePrecision(updates.startedPrecision);
+        }
         if ('finished' in updates) {
             const normalizedFinished = this.normalizeDateString(updates.finished ?? '');
             frontmatterUpdates.finished = normalizedFinished || null;
             frontmatterUpdates.dateWatched = normalizedFinished || null;
+            frontmatterUpdates[keyOf('anime', 'finishedPrecision')] = readDatePrecision(updates.finishedPrecision);
         }
         if ('integrationProvider' in updates) frontmatterUpdates.integration_provider = updates.integrationProvider;
         if ('integrationId' in updates) frontmatterUpdates.integration_id = updates.integrationId;

@@ -14,6 +14,7 @@ import { renderSeriesCombobox } from '../components/SeriesCombobox';
 import { bindManualFields, manualFieldInputsHtml, repeatableSwitchHtml } from './manualFields';
 import { removeModalCloseButton } from './modalChrome';
 import { HierarchicalDatePicker, validateDatePickers } from './HierarchicalDatePicker';
+import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDates';
 import { normalizeProgress, stepProgress } from '../utils/progress';
 
 type ReadingUpdates = Partial<ReadingItem> & Record<string, unknown>;
@@ -116,8 +117,8 @@ export class ReadingEditModal extends Modal {
         this.selectedRating = item.userRating;
         this.favorite = item.favorite;
         this.summary = item.summary || item.description || '';
-        this.started = this.normalizeDateInput(item.started);
-        this.finished = this.normalizeDateInput(item.finished);
+        this.started = toEditorPersonalDate(this.normalizeDateInput(item.started), item.startedPrecision);
+        this.finished = toEditorPersonalDate(this.normalizeDateInput(item.finished), item.finishedPrecision);
         this.sourceUrl = item.sourceUrl ?? '';
         this.genres = this.normalizeList(item.genres);
         this.tags = this.normalizeList(item.tags);
@@ -532,7 +533,8 @@ export class ReadingEditModal extends Modal {
                 started,
                 startedTrigger,
                 () => this.started,
-                (value) => { this.started = value; }
+                (value) => { this.started = value; },
+                { allowPartial: true }
             );
             this.startedDatePicker.syncInput(this.started);
         }
@@ -543,7 +545,8 @@ export class ReadingEditModal extends Modal {
                 finished,
                 finishedTrigger,
                 () => this.finished,
-                (value) => { this.finished = value; }
+                (value) => { this.finished = value; },
+                { allowPartial: true }
             );
             this.finishedDatePicker.syncInput(this.finished);
         }
@@ -1003,8 +1006,11 @@ export class ReadingEditModal extends Modal {
             genres: this.genres,
             tags: this.tags,
             sourceUrl: this.sourceUrl,
-            started: this.started || null,
-            finished: this.finished || null,
+            // Partial dates are stored as a full date plus a precision key.
+            started: toStoredPersonalDate(this.started)?.date ?? null,
+            startedPrecision: toStoredPersonalDate(this.started)?.precision ?? null,
+            finished: toStoredPersonalDate(this.finished)?.date ?? null,
+            finishedPrecision: toStoredPersonalDate(this.finished)?.precision ?? null,
             author: this.authors,
             relatedMedia: this.relatedMediaEditor.getValue(),
             myNotes: this.myNotes,
