@@ -753,6 +753,8 @@ export interface LorebaseSettings {
     integrations?: IntegrationsSettings;
     /** Steam library and wishlist import settings */
     steamSync: SteamSyncSettings;
+    /** Secret Storage ids for credentials, keyed by settings path. Managed by CredentialStore. */
+    credentialRefs?: Record<string, string>;
 }
 
 /** Provider settings */

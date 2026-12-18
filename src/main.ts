@@ -26,6 +26,7 @@ import { ReadingService } from './services/ReadingService';
 import { ParticleService } from './services/ParticleService';
 import { IntegrationService } from './services/IntegrationService';
 import { SteamSyncService } from './services/SteamSyncService';
+import { CredentialStore, getSecretStorage } from './services/CredentialStore';
 import { MetadataService } from './services/MetadataService';
 import { NoteConversionService } from './services/NoteConversionService';
 import { NewSeasonCheckService } from './services/newSeasonCheck';
@@ -69,6 +70,7 @@ export default class LorebasePlugin extends Plugin {
     private particleService: ParticleService | null = null;
     private integrationService: IntegrationService | null = null;
     private steamSyncService: SteamSyncService | null = null;
+    private credentialStore?: CredentialStore;
     private steamSyncRunning = false;
     private metadataService: MetadataService | null = null;
     private noteConversionService: NoteConversionService | null = null;
@@ -220,10 +222,25 @@ export default class LorebasePlugin extends Plugin {
     }
 
     /**
+     * Save plugin settings, moving API keys into Obsidian's Secret Storage when it's available
+     */
+    async saveData(data: unknown): Promise<void> {
+        this.credentialStore ??= new CredentialStore(getSecretStorage(this.app));
+        await this.credentialStore.save(data, snapshot => super.saveData(snapshot));
+    }
+
+    /**
      * Load plugin settings
      */
     async loadSettings(): Promise<void> {
-        const loaded: unknown = await this.loadData();
+        this.credentialStore ??= new CredentialStore(getSecretStorage(this.app));
+        const raw: unknown = await this.loadData();
+        const credentialsMigrated = this.credentialStore.needsMigration(raw);
+        const loaded: unknown = this.credentialStore.restore(raw);
+        const unreadable = this.credentialStore.unresolvedPaths().length;
+        if (unreadable) {
+            new Notice(`Lorebase: ${unreadable} saved API ${unreadable === 1 ? 'key isn\'t' : 'keys aren\'t'} available on this device. Re-enter ${unreadable === 1 ? 'it' : 'them'} in Lorebase settings.`, 10000);
+        }
         const sanitized = this.isSettingsRecord(loaded) ? { ...loaded } : {};
 
         const seriesMigrated = migrateSeriesSettingsToTv(sanitized as Record<string, unknown>);
@@ -479,7 +496,7 @@ export default class LorebasePlugin extends Plugin {
         const settingsMigrated = migrateLegacyJikanMangaSettings(this.settings, sanitized.integrations);
         const templatesMigrated = this.migrateIntegrationTemplates();
         const gameFiltersMigrated = this.migrateGameDefaultVisibilityFilters();
-        if (seriesMigrated || templatesMigrated || settingsMigrated || gameFiltersMigrated) {
+        if (seriesMigrated || templatesMigrated || settingsMigrated || gameFiltersMigrated || credentialsMigrated) {
             await this.saveData(this.settings);
         }
     }
@@ -637,7 +654,14 @@ export default class LorebasePlugin extends Plugin {
      * Save plugin settings
      */
     async saveSettings(): Promise<void> {
-        await this.saveData(this.settings);
+        try {
+            await this.saveData(this.settings);
+        } catch (error) {
+            // Most settings controls start a save without waiting for it, so say so here rather than fail silently.
+            console.error('[Lorebase] Saving settings failed.', error);
+            new Notice(`Lorebase couldn't save settings. ${error instanceof Error ? error.message : String(error)}`, 10000);
+            throw error;
+        }
 
         // Update game service folder path if changed
         if (this.gameService) {
