@@ -654,7 +654,14 @@ export default class LorebasePlugin extends Plugin {
      * Save plugin settings
      */
     async saveSettings(): Promise<void> {
-        await this.saveData(this.settings);
+        try {
+            await this.saveData(this.settings);
+        } catch (error) {
+            // Most settings controls start a save without waiting for it, so say so here rather than fail silently.
+            console.error('[Lorebase] Saving settings failed.', error);
+            new Notice(`Lorebase couldn't save settings. ${error instanceof Error ? error.message : String(error)}`, 10000);
+            throw error;
+        }
 
         // Update game service folder path if changed
         if (this.gameService) {
