@@ -18,6 +18,7 @@ exports[`ReadingService round trip > reads a fully populated book note 1`] = `
   "favorite": true,
   "filePath": "Library/Dune.md",
   "finished": "2024-02-03",
+  "finishedPrecision": null,
   "genres": [
     "science-fiction",
   ],
@@ -89,6 +90,7 @@ exports[`ReadingService round trip > reads a fully populated book note 1`] = `
   "seriesPosition": 1,
   "sourceUrl": "https://hardcover.app/books/dune",
   "started": "2024-01-02",
+  "startedPrecision": null,
   "status": "watching",
   "summary": "Spice and sandworms.",
   "tags": [
@@ -121,6 +123,7 @@ exports[`ReadingService round trip > reads a manga note 1`] = `
   "favorite": false,
   "filePath": "Library/Dune.md",
   "finished": null,
+  "finishedPrecision": null,
   "genres": [
     "dark-fantasy",
   ],
@@ -171,6 +174,7 @@ exports[`ReadingService round trip > reads a manga note 1`] = `
   "repeatable": false,
   "sourceUrl": null,
   "started": null,
+  "startedPrecision": null,
   "status": "watching",
   "summary": "Guts.",
   "tags": [],

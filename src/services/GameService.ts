@@ -15,6 +15,7 @@ import { getRandomItem, parseRelatedMedia, serializeRelatedMedia } from './media
 import { collectFieldTags, collectSeriesNames, collectTags, getAllMarkdownFiles, isTruthy, mapInFrameBatches, normalizeCacheTags, readFrontmatterValue } from './media/serviceUtils';
 import { upsertMarkdownSection } from './markdownSections';
 import { keyOf, readBoundFields, readList, writeBoundFields, writeNamedField } from '../fields/frontmatterIO';
+import { readDatePrecision } from '../utils/personalDates';
 
 export { extractMarkdownSection, upsertMarkdownSection } from './markdownSections';
 
@@ -375,6 +376,8 @@ export class GameService {
                 dateCompleted,
                 started,
                 finished,
+                startedPrecision: readDatePrecision(metadata[keyOf('games', 'startedPrecision')]),
+                finishedPrecision: readDatePrecision(metadata[keyOf('games', 'finishedPrecision')]),
                 releaseDate,
                 publisher,
                 author: readList(metadata, keyOf('games', 'developers')),
@@ -541,8 +544,15 @@ export class GameService {
         if ('genres' in updates) write('genres', this.listOrNull(this.normalizeListForFrontmatter(updates.genres)));
         if ('platforms' in updates) write('platforms', this.listOrNull(this.normalizeDisplayList(updates.platforms)));
         if ('releaseDate' in updates) write('released', (updates.releaseDate ?? '').trim() || null);
-        if ('started' in updates) write('started', this.normalizeDateString(updates.started) || null);
-        if ('finished' in updates) write('finished', this.normalizeDateString(updates.finished) || null);
+        // A date written without a precision is exact, so its precision key is cleared.
+        if ('started' in updates) {
+            write('started', this.normalizeDateString(updates.started) || null);
+            write('startedPrecision', readDatePrecision(updates.startedPrecision));
+        }
+        if ('finished' in updates) {
+            write('finished', this.normalizeDateString(updates.finished) || null);
+            write('finishedPrecision', readDatePrecision(updates.finishedPrecision));
+        }
         // Publishers and developers are stored as YAML lists; developers live under the
         // consolidated `author` key.
         if ('publisher' in updates) write('publishers', this.listOrNull(this.splitDisplayList(updates.publisher)));
@@ -555,6 +565,7 @@ export class GameService {
             write('finished', updates.dateCompleted && Number.isFinite(updates.dateCompleted)
                 ? this.normalizeCompletionDateForFrontmatter(updates.dateCompleted)
                 : null);
+            write('finishedPrecision', null);
         }
         // Note: hasCustomPoster is read-only from cm_poster value, don't write boolean to it
 

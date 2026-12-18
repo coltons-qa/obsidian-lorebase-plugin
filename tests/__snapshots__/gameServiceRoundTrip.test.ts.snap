@@ -26,6 +26,7 @@ exports[`GameService round trip > reads a fully populated note 1`] = `
   "favorite": true,
   "filePath": "Library/Hades.md",
   "finished": "2020-11-15",
+  "finishedPrecision": null,
   "genres": [
     "roguelike",
     "action",
@@ -99,6 +100,7 @@ exports[`GameService round trip > reads a fully populated note 1`] = `
   "series": "Hades",
   "sourceUrl": "https://www.igdb.com/games/hades",
   "started": "2020-10-01",
+  "startedPrecision": null,
   "status": "completed",
   "steamAppId": "1145360",
   "tags": [

@@ -18,7 +18,8 @@ import { splitNameList } from '../services/media/parsers';
 import { renderSeriesCombobox } from '../components/SeriesCombobox';
 import { bindManualFields, manualFieldInputsHtml, repeatableSwitchHtml } from './manualFields';
 import { removeModalCloseButton } from './modalChrome';
-import { HierarchicalDatePicker, validateDatePickers } from './HierarchicalDatePicker';
+import { formatPartialDateForInput, HierarchicalDatePicker, validateDatePickers } from './HierarchicalDatePicker';
+import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDates';
 
 /**
  * HowLongToBeat times as the editor shows them. Steam Sync and imports write the
@@ -135,8 +136,8 @@ export class EditModal extends Modal {
         this.description = game.description;
         this.myNotes = game.myNotes ?? '';
         this.gameSeries = game.series;
-        this.started = this.normalizeDateInput(game.started);
-        this.finished = this.normalizeDateInput(game.finished);
+        this.started = toEditorPersonalDate(this.normalizeDateInput(game.started), game.startedPrecision);
+        this.finished = toEditorPersonalDate(this.normalizeDateInput(game.finished), game.finishedPrecision);
         this.releaseDate = this.normalizeDateInput(game.releaseDate);
         this.publisher = game.publisher ?? '';
         this.developer = (game.author ?? []).join(', ');
@@ -696,7 +697,8 @@ export class EditModal extends Modal {
                 started,
                 startedTrigger,
                 () => this.started,
-                (value) => { this.started = value; }
+                (value) => { this.started = value; },
+                { allowPartial: true }
             );
             startedPicker.syncInput(this.started);
             this.datePickers.push(startedPicker);
@@ -707,7 +709,8 @@ export class EditModal extends Modal {
                 finished,
                 finishedTrigger,
                 () => this.finished,
-                (value) => { this.finished = value; }
+                (value) => { this.finished = value; },
+                { allowPartial: true }
             );
             finishedPicker.syncInput(this.finished);
             this.datePickers.push(finishedPicker);
@@ -1331,6 +1334,12 @@ export class EditModal extends Modal {
         const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
         const isDayFirst = i18n.getLanguage() === 'ru' || i18n.getLanguage() === 'uk';
         input.placeholder = isDayFirst ? 'дд.мм.гггг' : 'mm/dd/yyyy';
+        const partial = formatPartialDateForInput(value);
+        if (partial) {
+            input.value = partial;
+            input.toggleClass('is-empty', false);
+            return;
+        }
         input.value = match
             ? isDayFirst
                 ? `${match[3]}.${match[2]}.${match[1]}`
@@ -1376,8 +1385,11 @@ export class EditModal extends Modal {
             genres: this.genres,
             platforms: this.platforms,
             releaseDate: this.releaseDate || null,
-            started: this.started || null,
-            finished: this.finished || null,
+            // Partial dates are stored as a full date plus a precision key.
+            started: toStoredPersonalDate(this.started)?.date ?? null,
+            startedPrecision: toStoredPersonalDate(this.started)?.precision ?? null,
+            finished: toStoredPersonalDate(this.finished)?.date ?? null,
+            finishedPrecision: toStoredPersonalDate(this.finished)?.precision ?? null,
             publisher: this.publisher.trim(),
             author: splitNameList(this.developer),
             owned: this.owned.trim() || null,

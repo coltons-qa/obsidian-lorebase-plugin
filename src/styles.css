@@ -4644,6 +4644,36 @@ body {
     opacity: 1;
 }
 
+/* Exact / year and month / only year switch for started and finished dates. */
+.lorebase-date-precision {
+    display: flex;
+    gap: 4px;
+    padding-bottom: 6px;
+}
+
+.lorebase-date-picker-popover .lorebase-date-precision button {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    min-height: 24px;
+    padding: 3px 5px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-muted);
+    box-shadow: none;
+    font-size: 0.72rem;
+    white-space: normal;
+    cursor: pointer;
+}
+
+.lorebase-date-picker-popover .lorebase-date-precision button[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--lorebase-accent, #e4a47e) 68%, transparent);
+    background: color-mix(in srgb, var(--lorebase-accent, #e4a47e) 17%, transparent);
+    color: var(--lorebase-accent, #e4a47e);
+    font-weight: 700;
+}
+
 .lorebase-date-picker-footer {
     display: flex;
     justify-content: flex-end;

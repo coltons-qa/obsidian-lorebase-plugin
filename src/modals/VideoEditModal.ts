@@ -14,6 +14,7 @@ import { bindManualFields, manualFieldInputsHtml, repeatableSwitchHtml } from '.
 import { removeModalCloseButton } from './modalChrome';
 import { decrementEpisode, incrementEpisode, setPartStatus } from '../utils/progress';
 import { HierarchicalDatePicker, validateDatePickers } from './HierarchicalDatePicker';
+import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDates';
 import { bindEditorToRelatedClick, bindRelatedItemClick, type RelatedItemClickHandler } from './RelatedMediaEditor';
 import { reconcileRelatedTypes } from './RelatedMediaEditor';
 
@@ -103,8 +104,8 @@ export class VideoEditModal extends Modal {
         this.selectedRating = item.userRating;
         this.favorite = item.favorite;
         this.summary = item.summary || item.description || '';
-        this.started = this.normalizeDateInput(item.started);
-        this.finished = this.normalizeDateInput(item.finished);
+        this.started = toEditorPersonalDate(this.normalizeDateInput(item.started), item.startedPrecision);
+        this.finished = toEditorPersonalDate(this.normalizeDateInput(item.finished), item.finishedPrecision);
         this.sourceUrl = item.sourceUrl ?? '';
         this.genres = this.normalizeList(item.genres ?? []);
         this.tags = this.normalizeList(item.tags ?? []);
@@ -644,7 +645,8 @@ export class VideoEditModal extends Modal {
                 started,
                 startedTrigger,
                 () => this.started,
-                (value) => { this.started = value; }
+                (value) => { this.started = value; },
+                { allowPartial: true }
             );
             this.startedDatePicker.syncInput(this.started);
         }
@@ -655,7 +657,8 @@ export class VideoEditModal extends Modal {
                 finished,
                 finishedTrigger,
                 () => this.finished,
-                (value) => { this.finished = value; }
+                (value) => { this.finished = value; },
+                { allowPartial: true }
             );
             this.finishedDatePicker.syncInput(this.finished);
         }
@@ -1310,8 +1313,11 @@ export class VideoEditModal extends Modal {
             genres: this.genres,
             tags: this.tags,
             sourceUrl: this.sourceUrl || null,
-            started: this.started || null,
-            finished: this.finished || null,
+            // Partial dates are stored as a full date plus a precision key.
+            started: toStoredPersonalDate(this.started)?.date ?? null,
+            startedPrecision: toStoredPersonalDate(this.started)?.precision ?? null,
+            finished: toStoredPersonalDate(this.finished)?.date ?? null,
+            finishedPrecision: toStoredPersonalDate(this.finished)?.precision ?? null,
             relatedMedia: this.relatedMedia,
             myNotes: this.myNotes,
             owned: this.owned.trim() || null,

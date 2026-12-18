@@ -8,6 +8,7 @@ import type { GameService } from '../services/GameService';
 import type { MetadataService } from '../services/MetadataService';
 import type { ReadingService } from '../services/ReadingService';
 import type { VideoService } from '../services/VideoService';
+import type { PartialDatePrecision } from '../utils/personalDates';
 
 // =============================================================================
 // MEDIA TYPES
@@ -360,6 +361,10 @@ interface BaseMediaItem {
     started?: string | null;
     /** Date finished in YYYY-MM-DD form */
     finished?: string | null;
+    /** Set when `started` is known only to the year or month (it still holds a full date). */
+    startedPrecision?: PartialDatePrecision | null;
+    /** Set when `finished` is known only to the year or month (it still holds a full date). */
+    finishedPrecision?: PartialDatePrecision | null;
     /** Scalar frontmatter fields available to the view rule engine */
     rawFields?: Record<string, string | number | boolean | string[] | null>;
 }
@@ -377,6 +382,10 @@ export interface GameItem extends BaseMediaItem {
     started?: string | null;
     /** Date finished in YYYY-MM-DD form */
     finished?: string | null;
+    /** Set when `started` is known only to the year or month (it still holds a full date). */
+    startedPrecision?: PartialDatePrecision | null;
+    /** Set when `finished` is known only to the year or month (it still holds a full date). */
+    finishedPrecision?: PartialDatePrecision | null;
     /** Release date stored in frontmatter */
     releaseDate?: string | null;
     /** Publisher stored in frontmatter */
