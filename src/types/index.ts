@@ -9,6 +9,7 @@ import type { MetadataService } from '../services/MetadataService';
 import type { ReadingService } from '../services/ReadingService';
 import type { VideoService } from '../services/VideoService';
 import type { PartialDatePrecision } from '../utils/personalDates';
+import type { ReleaseDatePrecision } from '../utils/releaseDates';
 
 // =============================================================================
 // MEDIA TYPES
@@ -388,6 +389,8 @@ export interface GameItem extends BaseMediaItem {
     finishedPrecision?: PartialDatePrecision | null;
     /** Release date stored in frontmatter */
     releaseDate?: string | null;
+    /** Set when `releaseDate` is known only to the year, quarter or month (it still holds a full date). */
+    releasedPrecision?: ReleaseDatePrecision | null;
     /** Publisher stored in frontmatter */
     publisher?: string;
     /** Tags applied to the game */

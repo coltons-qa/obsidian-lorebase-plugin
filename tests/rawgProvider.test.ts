@@ -31,6 +31,7 @@ describe('RAWG provider', () => {
             title: 'Grand Theft Auto V',
             provider: 'rawg',
             year: '2013',
+            released: '2013-09-17',
             image: 'https://cdn.example/gta-v.jpg',
         });
         expect((results as typeof results & { hasNext?: boolean }).hasNext).toBe(true);

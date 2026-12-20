@@ -270,6 +270,9 @@ exports[`template output snapshots > combined enrichment alias map 1`] = `
   "released": [
     "released",
   ],
+  "released_precision": [
+    "released-precision",
+  ],
   "runtime": [
     "runtime",
   ],

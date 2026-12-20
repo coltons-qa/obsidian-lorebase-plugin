@@ -8,6 +8,7 @@ import type {
 } from './types';
 import type { GameDlc } from '../../types';
 import { getCombinedProviderAliases, getProviderAliases } from '../../fields/registry';
+import { readReleasePrecision } from '../../utils/releaseDates';
 
 export interface EnrichmentMergeResult {
     values: Record<string, unknown>;
@@ -69,7 +70,9 @@ export function normalizeCommunityRating(provider: ProviderId, value: unknown): 
     let percent = raw;
     if (provider === 'rawg' || provider === 'googlebooks' || provider === 'hardcover') {
         percent = raw <= 5 ? raw * 20 : raw;
-    } else if (provider !== 'steam') {
+    } else if (provider !== 'steam' && provider !== 'igdb') {
+        // IGDB scores are already 0 to 100, so a low score such as 9 must not be
+        // read as 9 out of 10.
         percent = raw <= 10 ? raw * 10 : raw;
     }
     return Math.max(0, Math.min(100, Math.round(percent * 10) / 10));
@@ -89,11 +92,13 @@ export function mergeProviderMetadata(
     const skippedFields: string[] = [];
 
     for (const [key, value] of Object.entries(incoming)) {
+        // Follows `released`; handled after the loop.
+        if (key === 'released_precision') continue;
         if (!IDENTITY_FIELDS.has(key) && denied.has(key)) {
             skippedFields.push(key);
             continue;
         }
-        if (isEmptyIncoming(value)) continue;
+        if (isEmptyIncoming(value) || isMissingCredit(key, value)) continue;
 
         if (IDENTITY_FIELDS.has(key)) {
             const identityKey = findExistingAlias(current, key, aliases);
@@ -165,7 +170,39 @@ export function mergeProviderMetadata(
         filledFields.push(noteKey);
     }
 
+    syncReleasedPrecision(current, incoming, values, patch, filledFields, aliases);
     return { values, patch, filledFields, skippedFields };
+}
+
+/**
+ * `released-precision` describes the `released` date, so it changes only together with
+ * it. When the note's release date ends up matching the provider's, the precision is
+ * set to the provider's, or removed when the provider's date is exact. When the note
+ * keeps a release date of its own (edited by hand, or the field is turned off), the
+ * precision is left alone too.
+ */
+function syncReleasedPrecision(
+    current: Record<string, unknown>,
+    incoming: Record<string, unknown>,
+    values: Record<string, unknown>,
+    patch: Record<string, unknown>,
+    filledFields: string[],
+    aliases?: Record<string, string>
+): void {
+    if (!Object.prototype.hasOwnProperty.call(incoming, 'released_precision') || isEmptyIncoming(incoming.released)) return;
+    const releasedKey = findExistingAlias(current, 'released', aliases);
+    if (!valuesEqual(values[releasedKey], incoming.released)) return;
+
+    const precisionKey = findExistingAlias(current, 'released_precision', aliases);
+    const next = readReleasePrecision(incoming.released_precision);
+    const hasKey = Object.prototype.hasOwnProperty.call(current, precisionKey);
+    if (next === null ? !hasKey : current[precisionKey] === next) return;
+
+    if (next === null) delete values[precisionKey];
+    else values[precisionKey] = next;
+    // A null patch value removes the key from the note.
+    patch[precisionKey] = next;
+    filledFields.push(precisionKey);
 }
 
 export function synchronizeProviderMetadata(
@@ -275,8 +312,19 @@ export function isEmptyIncoming(value: unknown): boolean {
 }
 
 function isEmptyExisting(value: unknown, key: string): boolean {
-    if (isEmptyIncoming(value)) return true;
+    if (isEmptyIncoming(value) || isMissingCredit(key, value)) return true;
     return ZERO_IS_EMPTY.has(key) && typeof value === 'number' && value === 0;
+}
+
+/**
+ * Providers write placeholders such as `N/A` or a dash when a director or
+ * publisher is unknown. Treat those as empty, so they never fill a note and a
+ * note that already holds one can be filled with a real name later.
+ */
+function isMissingCredit(key: string, value: unknown): boolean {
+    if (!['director', 'directors', 'publisher', 'publishers'].includes(key)) return false;
+    if (Array.isArray(value)) return value.length > 0 && value.every((entry) => isMissingCredit(key, entry));
+    return typeof value === 'string' && /^(?:n\/?a|—|-)$/i.test(value.trim());
 }
 
 function isPartField(key: string): boolean {

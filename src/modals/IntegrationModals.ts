@@ -7,6 +7,7 @@ import { App, Modal, setIcon } from 'obsidian';
 import { t } from '../localization';
 import { getSteamAppIdFromImageUrl, getSteamVerticalImageCandidates } from '../services/integrations/steamImages';
 import { fetchBinary } from '../services/integrations/shared';
+import { getSearchCardMetadata } from './searchCardMetadata';
 
 export class ChoiceModal extends Modal {
     private titleText: string;
@@ -177,6 +178,8 @@ export interface SearchItem {
     subtitle?: string;
     image?: string;
     year?: string;
+    /** Release date at the provider's precision (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`), shown in place of the year. */
+    released?: string;
     format?: string;
     status?: string;
     provider?: string;
@@ -454,12 +457,12 @@ export class MultiSelectSearchModal<T extends SearchItem> extends Modal {
 
             const body = card.createDiv({ cls: 'lorebase-select-review-body' });
             body.createDiv({ cls: 'lorebase-select-review-title', text: item.title });
-            const metaParts = [item.year, item.format, item.status].filter(Boolean);
-            if (metaParts.length) {
-                body.createDiv({ cls: 'lorebase-select-review-meta', text: metaParts.join(' / ') });
+            const { meta, subtitle } = getSearchCardMetadata(item);
+            if (meta) {
+                body.createDiv({ cls: 'lorebase-select-review-meta', text: meta });
             }
-            if (item.subtitle) {
-                body.createDiv({ cls: 'lorebase-select-review-subtitle-text', text: item.subtitle });
+            if (subtitle) {
+                body.createDiv({ cls: 'lorebase-select-review-subtitle-text', text: subtitle });
             }
         }
 
@@ -805,13 +808,13 @@ export class MultiSelectSearchModal<T extends SearchItem> extends Modal {
             const body = card.createDiv({ cls: 'lorebase-select-card-body' });
             body.createDiv({ cls: 'lorebase-select-card-title', text: item.title });
 
-            const metaParts = [item.year, item.format, item.status].filter(Boolean);
-            if (metaParts.length) {
-                body.createDiv({ cls: 'lorebase-select-card-meta', text: metaParts.join(' / ') });
+            const { meta, subtitle } = getSearchCardMetadata(item);
+            if (meta) {
+                body.createDiv({ cls: 'lorebase-select-card-meta', text: meta });
             }
 
-            if (item.subtitle) {
-                body.createDiv({ cls: 'lorebase-select-card-subtitle', text: item.subtitle });
+            if (subtitle) {
+                body.createDiv({ cls: 'lorebase-select-card-subtitle', text: subtitle });
             }
 
             card.addEventListener('click', () => this.toggleSelection(item));

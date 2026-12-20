@@ -16,6 +16,7 @@ import { collectFieldTags, collectSeriesNames, collectTags, getAllMarkdownFiles,
 import { upsertMarkdownSection } from './markdownSections';
 import { keyOf, readBoundFields, readList, writeBoundFields, writeNamedField } from '../fields/frontmatterIO';
 import { readDatePrecision } from '../utils/personalDates';
+import { readReleasePrecision } from '../utils/releaseDates';
 
 export { extractMarkdownSection, upsertMarkdownSection } from './markdownSections';
 
@@ -379,6 +380,7 @@ export class GameService {
                 startedPrecision: readDatePrecision(metadata[keyOf('games', 'startedPrecision')]),
                 finishedPrecision: readDatePrecision(metadata[keyOf('games', 'finishedPrecision')]),
                 releaseDate,
+                releasedPrecision: readReleasePrecision(metadata[keyOf('games', 'releasedPrecision')]),
                 publisher,
                 author: readList(metadata, keyOf('games', 'developers')),
                 tags,
@@ -543,7 +545,11 @@ export class GameService {
         if ('tags' in updates) write('tags', this.listOrNull(this.normalizeListForFrontmatter(updates.tags, true)));
         if ('genres' in updates) write('genres', this.listOrNull(this.normalizeListForFrontmatter(updates.genres)));
         if ('platforms' in updates) write('platforms', this.listOrNull(this.normalizeDisplayList(updates.platforms)));
-        if ('releaseDate' in updates) write('released', (updates.releaseDate ?? '').trim() || null);
+        // A release date written without a precision is exact, so its precision key is cleared.
+        if ('releaseDate' in updates) {
+            write('released', (updates.releaseDate ?? '').trim() || null);
+            write('releasedPrecision', readReleasePrecision(updates.releasedPrecision));
+        }
         // A date written without a precision is exact, so its precision key is cleared.
         if ('started' in updates) {
             write('started', this.normalizeDateString(updates.started) || null);

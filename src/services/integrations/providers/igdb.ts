@@ -1,6 +1,7 @@
 import type { GameDlc } from '../../../types';
 import { GameDetails, SearchResult } from '../types';
 import { JsonFetcher, asObject, getArray, getString, mapStringList, stripHtml, toStringSafe } from './common';
+import { toStoredReleaseDate } from '../../../utils/releaseDates';
 
 const TWITCH_TOKEN_URL = 'https://id.twitch.tv/oauth2/token';
 const IGDB_GAMES_URL = 'https://api.igdb.com/v4/games';
@@ -40,6 +41,19 @@ function formatVoteCount(value: number | null): string {
     return value === null ? '' : String(Math.max(0, Math.trunc(value)));
 }
 
+/**
+ * The game's page on igdb.com. IGDB's `url` field is used when it points there;
+ * otherwise the page is built from the slug. `websites` is not used: its first
+ * entry is often a store, wiki or Discord link, and IGDB has no page at
+ * `/games/<numeric id>`, so neither works as a fallback.
+ */
+function getIgdbPageUrl(item: Record<string, unknown>): string {
+    const url = getString(item, 'url').trim();
+    if (/^https?:\/\/(?:www\.)?igdb\.com\/games\/[^/?#\s]+(?:[/?#]|$)/i.test(url)) return url;
+    const slug = getString(item, 'slug').trim();
+    return slug ? 'https://www.igdb.com/games/' + encodeURIComponent(slug) : '';
+}
+
 function mapIgdbDlc(rawItems: unknown[]): GameDlc[] {
     const seen = new Set<string>();
     const mapped: GameDlc[] = [];
@@ -53,14 +67,12 @@ function mapIgdbDlc(rawItems: unknown[]): GameDlc[] {
         seen.add(id);
 
         const cover = asObject(item.cover);
-        const websites = getArray(item, 'websites');
-        const firstWebsiteUrl = getString(asObject(websites[0]), 'url');
         mapped.push({
             id,
             provider: 'igdb',
             title,
             imageUrl: getIgdbImageUrl(getString(cover, 'image_id'), 'cover_big_2x') || null,
-            url: firstWebsiteUrl || `https://www.igdb.com/games/${id}`,
+            url: getIgdbPageUrl(item) || null,
             userRating: null,
         });
     }
@@ -76,6 +88,41 @@ function formatDate(timestamp: number | null): string {
 function getYear(timestamp: number | null): string {
     if (!timestamp) return '';
     return new Date(timestamp * 1000).getUTCFullYear().toString();
+}
+
+const RELEASE_DATE_FIELDS = 'release_dates.date,release_dates.y,release_dates.m,release_dates.category,release_dates.date_format.format';
+
+/**
+ * The game's first release at the precision IGDB knows it: `2026-10-26`, `2026-10`,
+ * `2026-Q4` or `2026`. Empty when IGDB lists the date as TBD. IGDB stores a timestamp
+ * even for a partial date (the start of the window), so the release row's
+ * `date_format` (or the older `category`) says how much of it is real.
+ */
+export function getIgdbReleaseValue(item: Record<string, unknown> | null): string {
+    const first = getNumber(item, 'first_release_date');
+    const rows = getArray(item, 'release_dates')
+        .map((row) => asObject(row))
+        .filter((row): row is Record<string, unknown> => Boolean(row));
+    const release = rows.find((row) => first !== null && getNumber(row, 'date') === first)
+        ?? [...rows].sort((a, b) => (getNumber(a, 'date') ?? Infinity) - (getNumber(b, 'date') ?? Infinity))[0];
+    if (!release) return formatDate(first);
+
+    const date = formatDate(getNumber(release, 'date'));
+    const year = getNumber(release, 'y') ?? (date ? Number(date.slice(0, 4)) : null);
+    const month = getNumber(release, 'm') ?? (date ? Number(date.slice(5, 7)) : null);
+    const format = getString(asObject(release.date_format), 'format').toUpperCase().replace(/[-_\s]/g, '');
+    // Older rows: 0 exact, 1 month, 2 year, 3 to 6 quarters one to four, 7 TBD.
+    const legacy = getNumber(release, 'category');
+
+    if (format === 'TBD' || format === 'TBA' || legacy === 7) return '';
+    if (!year) return formatDate(first);
+    const quarter = /Q([1-4])/.exec(format)?.[1] ?? (legacy !== null && legacy >= 3 && legacy <= 6 ? String(legacy - 2) : '');
+    if (quarter) return `${year}-Q${quarter}`;
+    if (format === 'YYYY' || legacy === 2) return String(year);
+    if (format === 'YYYYMMMM' || format === 'YYYYMM' || legacy === 1) {
+        return month && month >= 1 && month <= 12 ? `${year}-${String(month).padStart(2, '0')}` : String(year);
+    }
+    return date || formatDate(first);
 }
 
 function getIgdbImageUrl(imageId: string, size: 'cover_big_2x' | 'screenshot_huge'): string {
@@ -191,7 +238,7 @@ export async function searchIgdb(
     const page = Math.max(1, options.page ?? 1);
     const pageSize = Math.max(1, options.pageSize ?? 10);
     const body = [
-        'fields name,first_release_date,cover.image_id;',
+        `fields name,first_release_date,cover.image_id,${RELEASE_DATE_FIELDS};`,
         `search "${escapeIgdbString(query)}";`,
         'where version_parent = null;',
         `limit ${pageSize + 1};`,
@@ -205,13 +252,16 @@ export async function searchIgdb(
         const record = asObject(item);
         const released = getNumber(record, 'first_release_date');
         const cover = asObject(record?.cover);
-        const year = getYear(released);
+        // Kept partial (`2026-Q3`) so the search card shows it as IGDB knows it.
+        const releaseValue = getIgdbReleaseValue(record);
+        const year = /^\d{4}/.test(releaseValue) ? releaseValue.slice(0, 4) : getYear(released);
 
         return {
             id: getString(record, 'id'),
             title: getString(record, 'name') || 'Unknown',
             subtitle: year,
             year,
+            released: releaseValue,
             image: getIgdbImageUrl(getString(cover, 'image_id'), 'cover_big_2x'),
             provider: 'igdb' as const,
         };
@@ -232,8 +282,9 @@ export async function getIgdbDetails(
     const body = [
         'fields name,summary,storyline,first_release_date,total_rating,total_rating_count,aggregated_rating,aggregated_rating_count,rating,rating_count,',
         'cover.image_id,screenshots.image_id,genres.name,platforms.name,',
+        `${RELEASE_DATE_FIELDS},`,
         'collections.name,franchises.name,',
-        'involved_companies.developer,involved_companies.publisher,involved_companies.company.name,websites.url;',
+        'involved_companies.developer,involved_companies.publisher,involved_companies.company.name,url,slug;',
         `where id = ${numericId};`,
         'limit 1;',
     ].join('\n');
@@ -255,9 +306,8 @@ export async function getIgdbDetails(
     const cover = asObject(item.cover);
     const screenshots = getArray(item, 'screenshots');
     const firstScreenshot = asObject(screenshots[0]);
-    const websites = getArray(item, 'websites');
-    const firstWebsiteUrl = getString(asObject(websites[0]), 'url');
     const gameSeries = pickGameSeries(item);
+    const release = toStoredReleaseDate(getIgdbReleaseValue(item));
 
     return {
         kind: 'game',
@@ -271,9 +321,10 @@ export async function getIgdbDetails(
         publishers,
         gameSeries,
         rating: toStringSafe(item.total_rating || item.rating),
-        released: formatDate(released),
-        year: getYear(released),
-        url: firstWebsiteUrl || `https://www.igdb.com/games/${id}`,
+        released: release?.date ?? '',
+        releasedPrecision: release?.precision ?? null,
+        year: release ? release.date.slice(0, 4) : getYear(released),
+        url: getIgdbPageUrl(item),
         communityRating: toStringSafe(item.total_rating || item.rating),
         communityVotes: formatVoteCount(
             getNumber(item, 'total_rating_count')
@@ -361,8 +412,8 @@ export async function getIgdbDlcForGame(
     if (!Number.isFinite(numericId) || numericId <= 0) return [];
 
     const body = [
-        'fields dlcs.id,dlcs.name,dlcs.cover.image_id,dlcs.websites.url,',
-        'expansions.id,expansions.name,expansions.cover.image_id,expansions.websites.url;',
+        'fields dlcs.id,dlcs.name,dlcs.cover.image_id,dlcs.url,dlcs.slug,',
+        'expansions.id,expansions.name,expansions.cover.image_id,expansions.url,expansions.slug;',
         `where id = ${numericId};`,
         'limit 1;',
     ].join('\n');
