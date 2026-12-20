@@ -40,6 +40,19 @@ function formatVoteCount(value: number | null): string {
     return value === null ? '' : String(Math.max(0, Math.trunc(value)));
 }
 
+/**
+ * The game's page on igdb.com. IGDB's `url` field is used when it points there;
+ * otherwise the page is built from the slug. `websites` is not used: its first
+ * entry is often a store, wiki or Discord link, and IGDB has no page at
+ * `/games/<numeric id>`, so neither works as a fallback.
+ */
+function getIgdbPageUrl(item: Record<string, unknown>): string {
+    const url = getString(item, 'url').trim();
+    if (/^https?:\/\/(?:www\.)?igdb\.com\/games\/[^/?#\s]+(?:[/?#]|$)/i.test(url)) return url;
+    const slug = getString(item, 'slug').trim();
+    return slug ? 'https://www.igdb.com/games/' + encodeURIComponent(slug) : '';
+}
+
 function mapIgdbDlc(rawItems: unknown[]): GameDlc[] {
     const seen = new Set<string>();
     const mapped: GameDlc[] = [];
@@ -53,14 +66,12 @@ function mapIgdbDlc(rawItems: unknown[]): GameDlc[] {
         seen.add(id);
 
         const cover = asObject(item.cover);
-        const websites = getArray(item, 'websites');
-        const firstWebsiteUrl = getString(asObject(websites[0]), 'url');
         mapped.push({
             id,
             provider: 'igdb',
             title,
             imageUrl: getIgdbImageUrl(getString(cover, 'image_id'), 'cover_big_2x') || null,
-            url: firstWebsiteUrl || `https://www.igdb.com/games/${id}`,
+            url: getIgdbPageUrl(item) || null,
             userRating: null,
         });
     }
@@ -212,6 +223,7 @@ export async function searchIgdb(
             title: getString(record, 'name') || 'Unknown',
             subtitle: year,
             year,
+            released: formatDate(released),
             image: getIgdbImageUrl(getString(cover, 'image_id'), 'cover_big_2x'),
             provider: 'igdb' as const,
         };
@@ -233,7 +245,7 @@ export async function getIgdbDetails(
         'fields name,summary,storyline,first_release_date,total_rating,total_rating_count,aggregated_rating,aggregated_rating_count,rating,rating_count,',
         'cover.image_id,screenshots.image_id,genres.name,platforms.name,',
         'collections.name,franchises.name,',
-        'involved_companies.developer,involved_companies.publisher,involved_companies.company.name,websites.url;',
+        'involved_companies.developer,involved_companies.publisher,involved_companies.company.name,url,slug;',
         `where id = ${numericId};`,
         'limit 1;',
     ].join('\n');
@@ -255,8 +267,6 @@ export async function getIgdbDetails(
     const cover = asObject(item.cover);
     const screenshots = getArray(item, 'screenshots');
     const firstScreenshot = asObject(screenshots[0]);
-    const websites = getArray(item, 'websites');
-    const firstWebsiteUrl = getString(asObject(websites[0]), 'url');
     const gameSeries = pickGameSeries(item);
 
     return {
@@ -273,7 +283,7 @@ export async function getIgdbDetails(
         rating: toStringSafe(item.total_rating || item.rating),
         released: formatDate(released),
         year: getYear(released),
-        url: firstWebsiteUrl || `https://www.igdb.com/games/${id}`,
+        url: getIgdbPageUrl(item),
         communityRating: toStringSafe(item.total_rating || item.rating),
         communityVotes: formatVoteCount(
             getNumber(item, 'total_rating_count')
@@ -361,8 +371,8 @@ export async function getIgdbDlcForGame(
     if (!Number.isFinite(numericId) || numericId <= 0) return [];
 
     const body = [
-        'fields dlcs.id,dlcs.name,dlcs.cover.image_id,dlcs.websites.url,',
-        'expansions.id,expansions.name,expansions.cover.image_id,expansions.websites.url;',
+        'fields dlcs.id,dlcs.name,dlcs.cover.image_id,dlcs.url,dlcs.slug,',
+        'expansions.id,expansions.name,expansions.cover.image_id,expansions.url,expansions.slug;',
         `where id = ${numericId};`,
         'limit 1;',
     ].join('\n');

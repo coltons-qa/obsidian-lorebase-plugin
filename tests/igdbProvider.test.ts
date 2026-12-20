@@ -118,17 +118,20 @@ describe('IGDB provider', () => {
             title: 'Portal',
             provider: 'igdb',
             year: '2007',
+            released: '2007-10-26',
             image: 'https://images.igdb.com/igdb/image/upload/t_cover_big_2x/portal.jpg',
         });
         expect((results as typeof results & { hasNext?: boolean }).hasNext).toBe(true);
     });
 
     it('maps details, companies, ratings, and image variants', async () => {
-        const fetchJson: JsonFetcher = async (url) => {
+        const fetchJson: JsonFetcher = async (url, _headers, _method, body) => {
             if (url.includes('oauth2/token')) return { access_token: 'token' };
+            expect(body).toContain('company.name,url,slug;');
             return [{
                 id: 1,
                 name: 'Portal',
+                url: 'https://www.igdb.com/games/portal',
                 summary: '<b>Puzzle</b> game.',
                 first_release_date: 1193356800,
                 total_rating: 90.5,
@@ -142,7 +145,7 @@ describe('IGDB provider', () => {
                     { developer: true, company: { name: 'Valve' } },
                     { publisher: true, company: { name: 'Electronic Arts' } },
                 ],
-                websites: [{ url: 'https://example.com/portal' }],
+                websites: [{ url: 'https://discord.gg/portal' }],
                 collections: [{ name: 'Portal' }],
                 franchises: [{ name: 'Half-Life' }],
             }];
@@ -164,7 +167,7 @@ describe('IGDB provider', () => {
             communityRating: '90.5',
             communityVotes: '12345',
             released: '2007-10-26',
-            url: 'https://example.com/portal',
+            url: 'https://www.igdb.com/games/portal',
         });
     });
 
@@ -194,7 +197,7 @@ describe('IGDB provider', () => {
             if (url.includes('oauth2/token')) return { access_token: 'token' };
             return [{
                 dlcs: [
-                    { id: 10, name: 'Episode One', cover: { image_id: 'ep1' } },
+                    { id: 10, name: 'Episode One', slug: 'episode-one', cover: { image_id: 'ep1' } },
                 ],
                 expansions: [
                     { id: 10, name: 'Duplicate Episode One' },
@@ -206,8 +209,8 @@ describe('IGDB provider', () => {
         const dlc = await getIgdbDlcForGame(fetchJson, '1', 'client', 'secret');
 
         expect(dlc).toHaveLength(2);
-        expect(dlc[0]).toMatchObject({ id: '10', provider: 'igdb', title: 'Episode One' });
-        expect(dlc[1]).toMatchObject({ id: '11', url: 'https://example.com/ep2' });
+        expect(dlc[0]).toMatchObject({ id: '10', provider: 'igdb', title: 'Episode One', url: 'https://www.igdb.com/games/episode-one' });
+        expect(dlc[1]).toMatchObject({ id: '11', url: null });
     });
 });
 
