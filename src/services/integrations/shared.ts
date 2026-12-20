@@ -181,12 +181,12 @@ export function renderPartsYaml(parts: PartLike[], kebab = false): string {
     const totalKey = kebab ? 'episodes' : 'episode_total';
     return parts.map((part) => [
         `  - id: "${escapeYaml(part.id)}"`,
-        `    kind: "${part.kind}"`,
+        `    kind: "${escapeYaml(part.kind)}"`,
         `    title: "${escapeYaml(part.title)}"`,
         `    ${seasonKey}: ${part.seasonNumber ?? 'null'}`,
         `    ${currentKey}: ${part.episodeCurrent ?? 0}`,
         `    ${totalKey}: ${part.episodeTotal ?? 'null'}`,
-        `    status: "${part.status}"`,
+        `    status: "${escapeYaml(part.status)}"`,
     ].join('\n')).join('\n');
 }
 
@@ -194,12 +194,12 @@ export function renderMangaPartsYaml(parts: MangaPartLike[]): string {
     if (!parts.length) return '  []';
     return parts.map((part) => [
         `  - id: "${escapeYaml(part.id)}"`,
-        `    kind: "${part.kind}"`,
+        `    kind: "${escapeYaml(part.kind)}"`,
         `    title: "${escapeYaml(part.title)}"`,
         `    volume: ${part.volumeNumber ?? 'null'}`,
         `    chapter_current: ${part.chapterCurrent ?? 0}`,
         `    chapter_total: ${part.chapterTotal ?? 'null'}`,
-        `    status: "${part.status}"`,
+        `    status: "${escapeYaml(part.status)}"`,
     ].join('\n')).join('\n');
 }
 
@@ -214,9 +214,14 @@ export async function imageUrlExists(url: string): Promise<boolean> {
     }
 }
 
+/**
+ * Escapes a value for a double-quoted YAML string. JSON string escaping is
+ * valid there, so backslashes, newlines and other control characters in a
+ * title come through intact instead of breaking the frontmatter.
+ */
 function escapeYaml(value: unknown): string {
     if (value === null || value === undefined) return '';
-    return String(value).replace(/"/g, '\\"');
+    return JSON.stringify(String(value)).slice(1, -1);
 }
 
 export function isRateLimitError(error: unknown): boolean {
