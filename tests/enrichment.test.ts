@@ -304,9 +304,33 @@ describe('media enrichment merge', () => {
         });
     });
 
+    it('treats N/A or dash credits as empty', () => {
+        const fromProvider = mergeProviderMetadata({}, { director: 'N/A', publishers: ['—'] });
+        expect(fromProvider.patch).toEqual({});
+
+        // Directors are stored under the note's `author` key.
+        const filled = mergeProviderMetadata({ author: 'N/A' }, { director: 'Greta Gerwig' }, [], { kind: 'movies' });
+        expect(filled.patch.author).toBe('Greta Gerwig');
+    });
+
+    it('replaces the previous generated IGDB website URL with the game page', () => {
+        const source = { provider: 'igdb' as const, id: '1877' };
+        const oldUrl = 'https://discord.gg/cyberpunkgame';
+        const url = 'https://www.igdb.com/games/cyberpunk-2077';
+        const original = synchronizeProviderMetadata({}, { url: oldUrl }, source);
+
+        expect(synchronizeProviderMetadata({ url: oldUrl }, { url }, source).patch.url).toBe(url);
+        expect(synchronizeProviderMetadata(original.values, { url }, source).patch.url).toBe(url);
+        const customUrl = 'https://example.org/my-cyberpunk-link';
+        const edited = synchronizeProviderMetadata({ ...original.values, url: customUrl }, { url }, source);
+        expect(edited.values.url).toBe(customUrl);
+    });
+
     it('normalizes provider rating scales consistently', () => {
         expect(normalizeCommunityRating('rawg', 4.42)).toBe(88.4);
         expect(normalizeCommunityRating('anilist', 84)).toBe(84);
+        expect(normalizeCommunityRating('igdb', 9)).toBe(9);
+        expect(normalizeCommunityRating('igdb', 87.5)).toBe(87.5);
         expect(normalizeCommunityRating('shikimori', 6.52)).toBe(65.2);
     });
 

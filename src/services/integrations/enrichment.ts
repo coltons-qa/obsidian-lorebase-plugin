@@ -69,7 +69,9 @@ export function normalizeCommunityRating(provider: ProviderId, value: unknown): 
     let percent = raw;
     if (provider === 'rawg' || provider === 'googlebooks' || provider === 'hardcover') {
         percent = raw <= 5 ? raw * 20 : raw;
-    } else if (provider !== 'steam') {
+    } else if (provider !== 'steam' && provider !== 'igdb') {
+        // IGDB scores are already 0 to 100, so a low score such as 9 must not be
+        // read as 9 out of 10.
         percent = raw <= 10 ? raw * 10 : raw;
     }
     return Math.max(0, Math.min(100, Math.round(percent * 10) / 10));
@@ -93,7 +95,7 @@ export function mergeProviderMetadata(
             skippedFields.push(key);
             continue;
         }
-        if (isEmptyIncoming(value)) continue;
+        if (isEmptyIncoming(value) || isMissingCredit(key, value)) continue;
 
         if (IDENTITY_FIELDS.has(key)) {
             const identityKey = findExistingAlias(current, key, aliases);
@@ -275,8 +277,19 @@ export function isEmptyIncoming(value: unknown): boolean {
 }
 
 function isEmptyExisting(value: unknown, key: string): boolean {
-    if (isEmptyIncoming(value)) return true;
+    if (isEmptyIncoming(value) || isMissingCredit(key, value)) return true;
     return ZERO_IS_EMPTY.has(key) && typeof value === 'number' && value === 0;
+}
+
+/**
+ * Providers write placeholders such as `N/A` or a dash when a director or
+ * publisher is unknown. Treat those as empty, so they never fill a note and a
+ * note that already holds one can be filled with a real name later.
+ */
+function isMissingCredit(key: string, value: unknown): boolean {
+    if (!['director', 'directors', 'publisher', 'publishers'].includes(key)) return false;
+    if (Array.isArray(value)) return value.length > 0 && value.every((entry) => isMissingCredit(key, entry));
+    return typeof value === 'string' && /^(?:n\/?a|—|-)$/i.test(value.trim());
 }
 
 function isPartField(key: string): boolean {
