@@ -57,6 +57,35 @@ function getChannelNames(item: Record<string, unknown>): string[] {
         .filter(Boolean);
 }
 
+function getDirectorNames(item: Record<string, unknown>): string {
+    const names = normalizeEmbeddedList(item, 'crew')
+        .filter((entry) => clean(entry.type) === 'Director')
+        .map((entry) => entry.person && typeof entry.person === 'object' ? clean((entry.person as Record<string, unknown>).name) : '')
+        .filter(Boolean);
+    return Array.from(new Set(names)).join(', ');
+}
+
+/**
+ * TVmaze leaves `episodeOrder` empty for some seasons, often current ones.
+ * Counts those seasons from the show's episode list instead. A failed request
+ * leaves the totals empty rather than failing the import.
+ */
+async function fillMissingEpisodeTotals(fetchJson: JsonFetcher, id: string, seasons: IntegrationVideoPart[]): Promise<void> {
+    const episodes = await fetchJson(`https://api.tvmaze.com/shows/${encodeURIComponent(id)}/episodes`).catch(() => null);
+    const totals = new Map<number, number>();
+    for (const value of Array.isArray(episodes) ? episodes : []) {
+        const entry = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+        const season = Number(entry.season);
+        const episode = Number(entry.number);
+        if (Number.isInteger(season) && Number.isInteger(episode) && episode > 0) {
+            totals.set(season, Math.max(totals.get(season) ?? 0, episode));
+        }
+    }
+    for (const part of seasons) {
+        if (!part.episodeTotal && part.seasonNumber !== null) part.episodeTotal = totals.get(part.seasonNumber) ?? null;
+    }
+}
+
 function getCastNames(item: Record<string, unknown>): string {
     return normalizeEmbeddedList(item, 'cast')
         .map((entry) => entry.person && typeof entry.person === 'object' ? clean((entry.person as Record<string, unknown>).name) : '')
@@ -73,18 +102,25 @@ export async function searchTvmaze(
 ): Promise<SearchResult[]> {
     if (!query.trim()) return [];
     const payload = await fetchJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`);
-    return normalizeSearchEntries(payload)
+    const items = normalizeSearchEntries(payload)
         .filter((item) => matchesRequestedKind(item, options.kind))
-        .slice(0, options.pageSize ?? 20)
         .map((item) => ({
             id: String(item.id ?? ''),
             title: clean(item.name),
             provider: 'tvmaze' as const,
             image: pickImage(item.image),
             year: toYear(item.premiered),
+            released: clean(item.premiered),
             format: options.kind === 'movies' ? 'Movie / TVmaze' : (clean(item.type) || 'Series'),
         }))
         .filter((item) => item.id && item.title);
+    // TVmaze returns every match in one response, so pages are cut from it here.
+    // Without this, every page showed the first page's results again.
+    const size = Math.max(1, options.pageSize ?? 20);
+    const offset = Math.max(0, (options.page ?? 1) - 1) * size;
+    const page = items.slice(offset, offset + size);
+    Object.defineProperty(page, 'hasNext', { value: offset + size < items.length, enumerable: false, configurable: true });
+    return page;
 }
 
 export async function getTvmazeDetails(
@@ -94,7 +130,7 @@ export async function getTvmazeDetails(
     kind: 'movies' | 'tv'
 ): Promise<VideoDetails | null> {
     if (!id) return null;
-    const item = await fetchJson(`https://api.tvmaze.com/shows/${encodeURIComponent(id)}?embed[]=seasons&embed[]=cast`);
+    const item = await fetchJson(`https://api.tvmaze.com/shows/${encodeURIComponent(id)}?embed[]=seasons&embed[]=cast&embed[]=crew`);
     if (!item || typeof item !== 'object') return null;
     const show = item as Record<string, unknown>;
     if (!matchesRequestedKind(show, kind)) return null;
@@ -120,10 +156,13 @@ export async function getTvmazeDetails(
             episodeTotal: 1,
             status: 'planned',
         } satisfies IntegrationVideoPart)];
+    if (seasons.some((part) => part.kind === 'season' && !part.episodeTotal)) {
+        await fillMissingEpisodeTotals(fetchJson, id, seasons);
+    }
     const runtime = Number(show.averageRuntime ?? show.runtime);
-    const rating = show.rating && typeof show.rating === 'object'
-        ? clean((show.rating as Record<string, unknown>).average)
-        : '';
+    // TVmaze sends the average as a number, which clean() would turn into ''.
+    const average = show.rating && typeof show.rating === 'object' ? (show.rating as Record<string, unknown>).average : null;
+    const rating = typeof average === 'number' && Number.isFinite(average) ? String(average) : clean(average);
 
     return {
         kind: 'video',
@@ -135,7 +174,7 @@ export async function getTvmazeDetails(
         year: toYear(show.premiered),
         released: clean(show.premiered),
         runtime: Number.isFinite(runtime) ? `${runtime} min` : '',
-        director: '',
+        director: getDirectorNames(show),
         actors: getCastNames(show),
         rating,
         seasons: String(seasons.length || ''),
