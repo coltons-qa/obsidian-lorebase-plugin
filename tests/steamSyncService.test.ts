@@ -594,6 +594,13 @@ describe('SteamSyncService', () => {
                     },
                 };
             }
+            // HowLongToBeat's search address is read from its site scripts.
+            if (url === 'https://howlongtobeat.com/') {
+                return { text: '<script src="/_next/static/chunks/app.js"></script>' };
+            }
+            if (url === 'https://howlongtobeat.com/_next/static/chunks/app.js') {
+                return { text: 'const searchTerms=[];fetch("/api/bleed",{method:"POST",body:JSON.stringify(searchTerms)})' };
+            }
             if (url.includes('/api/bleed/init')) {
                 return { json: { token: 'token-1', hpKey: 'ign_test', hpVal: 'hp-value' } };
             }

@@ -162,7 +162,7 @@ export async function fetchHowLongToBeatValues(
     perfectionist: number | '';
 } | null> {
     try {
-        return await getHowLongToBeatTimes(fetcher, name, year);
+        return await getHowLongToBeatTimes(fetcher, name, year, fetchText);
     } catch (error) {
         console.warn(`${logPrefix} howlongtobeat failed`, error);
         return null;
