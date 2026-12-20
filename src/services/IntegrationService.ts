@@ -14,6 +14,7 @@ import { searchAppleBookCovers } from './integrations/providers/appleBooks';
 import { AddModeModal, ManualCreateModal, type ManualCreateDraft } from '../modals/ManualCreateModal';
 import { AnimeDetails, BookDetails, GameDetails, IntegrationAnimePart, IntegrationMangaPart, IntegrationVideoPart, MangaDetails, MediaEnrichmentPatch, MediaKind, MediaSourceSelection, ProviderId, SearchResult, VideoDetails } from './integrations/types';
 import { buildSimpleTemplate, ensureIntegrationSourceFrontmatter, getDefaultTemplateFields, getEffectiveSimpleTemplateFields, renderTemplate, sanitizeFileName, setFrontmatterField } from './integrations/templateUtils';
+import { keyOf } from '../fields/frontmatterIO';
 import { getAniListDetails, getAniListMangaDetails, searchAniList, searchAniListManga } from './integrations/providers/anilist';
 import { getJikanDetails, getLegacyJikanMangaDetails, searchJikan } from './integrations/providers/jikan';
 import { getGoogleBooksDetails, searchGoogleBooks } from './integrations/providers/googlebooks';
@@ -199,6 +200,7 @@ export class IntegrationService {
                 publishers: built.publishers,
                 gameSeries: built.gameSeries,
                 released: built.released,
+                released_precision: built.releasedPrecision,
                 year: built.Year,
                 url: built.url,
                 main: built.main,
@@ -548,6 +550,7 @@ export class IntegrationService {
                             // No template emits cm_poster, so it is added after rendering.
                             content = setFrontmatterField(content, 'cm_poster', values.cm_poster);
                         }
+                        content = this.addReleasedPrecision(kind, content, values.releasedPrecision);
                         const folderPath = this.getFolderPath(settings, kind);
                         let pathChoice = this.resolveCreatePath(folderPath, title, {
                             preferYear: (selectedTitleCounts.get(this.titleKey(item.title)) ?? 0) > 1,
@@ -1520,6 +1523,21 @@ export class IntegrationService {
         return match?.[1] ?? null;
     }
 
+    /**
+     * No template emits `released-precision`, so it is added after rendering when the
+     * provider gave a partial release date and the note has a release date to go with it.
+     */
+    private addReleasedPrecision(kind: MediaKind, content: string, precision: unknown): string {
+        if (kind !== 'games' || typeof precision !== 'string' || !precision) return content;
+        const frontmatter = /^\uFEFF?[ \t]*---[ \t]*\r?\n([\s\S]*?)\r?\n---/.exec(content)?.[1] ?? '';
+        const releasedKey = keyOf('games', 'released');
+        const hasReleased = frontmatter.split(/\r?\n/).some((line) => {
+            const match = new RegExp(`^${releasedKey}\\s*:\\s*(.*)$`).exec(line);
+            return Boolean(match && match[1].replace(/["']/g, '').trim());
+        });
+        return hasReleased ? setFrontmatterField(content, keyOf('games', 'releasedPrecision'), precision) : content;
+    }
+
     private async buildGameValues(
         details: GameDetails,
         includeHowLongToBeat: boolean,
@@ -1547,6 +1565,7 @@ export class IntegrationService {
             rating: this.toNumberOrZero(details.rating),
             userRating: 0,
             released: details.released,
+            releasedPrecision: details.releasedPrecision ?? null,
             Year: this.toIntegerOrZero(details.year),
             url: details.url,
             status: 'planned',

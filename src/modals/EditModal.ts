@@ -72,6 +72,11 @@ export class EditModal extends Modal {
     private started: string;
     private finished: string;
     private releaseDate: string;
+    /**
+     * Precision of a partial release date from IGDB. Kept on save so the key survives,
+     * and dropped once the release date is changed here.
+     */
+    private releasedPrecision: GameItem['releasedPrecision'];
     private publisher: string;
     private developer: string;
     private owned: string;
@@ -139,6 +144,7 @@ export class EditModal extends Modal {
         this.started = toEditorPersonalDate(this.normalizeDateInput(game.started), game.startedPrecision);
         this.finished = toEditorPersonalDate(this.normalizeDateInput(game.finished), game.finishedPrecision);
         this.releaseDate = this.normalizeDateInput(game.releaseDate);
+        this.releasedPrecision = game.releasedPrecision ?? null;
         this.publisher = game.publisher ?? '';
         this.developer = (game.author ?? []).join(', ');
         this.owned = game.owned ?? '';
@@ -898,7 +904,9 @@ export class EditModal extends Modal {
 
         const releaseDateInput = this.qs<HTMLInputElement>(root, '[data-field="release-date"]');
         releaseDateInput?.addEventListener('change', () => {
-            this.releaseDate = this.normalizeDateInput(releaseDateInput.value);
+            const next = this.normalizeDateInput(releaseDateInput.value);
+            if (next !== this.releaseDate) this.releasedPrecision = null;
+            this.releaseDate = next;
             releaseDateInput.value = this.releaseDate;
         });
 
@@ -1385,6 +1393,7 @@ export class EditModal extends Modal {
             genres: this.genres,
             platforms: this.platforms,
             releaseDate: this.releaseDate || null,
+            releasedPrecision: this.releaseDate ? this.releasedPrecision : null,
             // Partial dates are stored as a full date plus a precision key.
             started: toStoredPersonalDate(this.started)?.date ?? null,
             startedPrecision: toStoredPersonalDate(this.started)?.precision ?? null,

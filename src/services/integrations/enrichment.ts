@@ -8,6 +8,7 @@ import type {
 } from './types';
 import type { GameDlc } from '../../types';
 import { getCombinedProviderAliases, getProviderAliases } from '../../fields/registry';
+import { readReleasePrecision } from '../../utils/releaseDates';
 
 export interface EnrichmentMergeResult {
     values: Record<string, unknown>;
@@ -91,6 +92,8 @@ export function mergeProviderMetadata(
     const skippedFields: string[] = [];
 
     for (const [key, value] of Object.entries(incoming)) {
+        // Follows `released`; handled after the loop.
+        if (key === 'released_precision') continue;
         if (!IDENTITY_FIELDS.has(key) && denied.has(key)) {
             skippedFields.push(key);
             continue;
@@ -167,7 +170,39 @@ export function mergeProviderMetadata(
         filledFields.push(noteKey);
     }
 
+    syncReleasedPrecision(current, incoming, values, patch, filledFields, aliases);
     return { values, patch, filledFields, skippedFields };
+}
+
+/**
+ * `released-precision` describes the `released` date, so it changes only together with
+ * it. When the note's release date ends up matching the provider's, the precision is
+ * set to the provider's, or removed when the provider's date is exact. When the note
+ * keeps a release date of its own (edited by hand, or the field is turned off), the
+ * precision is left alone too.
+ */
+function syncReleasedPrecision(
+    current: Record<string, unknown>,
+    incoming: Record<string, unknown>,
+    values: Record<string, unknown>,
+    patch: Record<string, unknown>,
+    filledFields: string[],
+    aliases?: Record<string, string>
+): void {
+    if (!Object.prototype.hasOwnProperty.call(incoming, 'released_precision') || isEmptyIncoming(incoming.released)) return;
+    const releasedKey = findExistingAlias(current, 'released', aliases);
+    if (!valuesEqual(values[releasedKey], incoming.released)) return;
+
+    const precisionKey = findExistingAlias(current, 'released_precision', aliases);
+    const next = readReleasePrecision(incoming.released_precision);
+    const hasKey = Object.prototype.hasOwnProperty.call(current, precisionKey);
+    if (next === null ? !hasKey : current[precisionKey] === next) return;
+
+    if (next === null) delete values[precisionKey];
+    else values[precisionKey] = next;
+    // A null patch value removes the key from the note.
+    patch[precisionKey] = next;
+    filledFields.push(precisionKey);
 }
 
 export function synchronizeProviderMetadata(

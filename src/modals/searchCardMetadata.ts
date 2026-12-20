@@ -5,11 +5,14 @@ const LOCALES: Record<Language, string> = { en: 'en-US', ru: 'ru-RU', uk: 'uk-UA
 
 /**
  * Formats a provider release date for a search card at the precision the
- * provider gave: `2007` stays a year, `2007-10` becomes "Oct 2007" and
- * `2007-10-26` becomes "Oct 26, 2007". Anything else is shown as written.
+ * provider gave: `2007` stays a year, `2007-Q4` becomes "Q4 2007", `2007-10`
+ * becomes "Oct 2007" and `2007-10-26` becomes "Oct 26, 2007". Anything else is
+ * shown as written.
  */
 export function formatSearchReleaseDate(raw: string, language: Language = i18n.getLanguage()): string {
     const value = raw.trim();
+    const quarter = /^(\d{4})-Q([1-4])$/i.exec(value);
+    if (quarter) return `Q${quarter[2]} ${quarter[1]}`;
     const match = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?(?:T.*)?$/.exec(value);
     if (!match) return value;
     const [, year, month, day] = match;

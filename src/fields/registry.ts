@@ -288,6 +288,18 @@ const GAME_FIELDS: Spec[] = [
     { ...quotedListField('platforms', 'templateFieldPlatforms'), legacyKeys: ['platform'] },
     yearField(),
     { ...releasedField(true), legacyKeys: ['releaseDate', 'release_date'] },
+    /**
+     * Marks `released` as known only to the year, quarter or month (`year`, `quarter`,
+     * `month`); see `src/utils/releaseDates.ts`. Absent when the date is exact. No
+     * template line: imports add it after rendering when IGDB gives a partial date, and
+     * a refresh updates it together with `released` (see enrichment.ts).
+     */
+    {
+        name: 'releasedPrecision',
+        keys: ['released-precision'],
+        provider: { released_precision: 'released-precision' },
+        refresh: 'always',
+    },
     {
         name: 'developers',
         keys: ['author'],

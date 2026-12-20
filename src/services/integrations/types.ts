@@ -1,3 +1,4 @@
+import type { ReleaseDatePrecision } from '../../utils/releaseDates';
 import type { SearchItem } from '../../modals/IntegrationModals';
 import type { AnimeFormat, AnimeStatus, ReadingStatus, VideoStatus } from '../../types';
 
@@ -37,6 +38,8 @@ export interface GameDetails {
     gameSeries?: string;
     rating: string;
     released: string;
+    /** Set when `released` is known only to the year, quarter or month (it still holds a full date). */
+    releasedPrecision?: ReleaseDatePrecision | null;
     year: string;
     url: string;
     communityRating?: string;
