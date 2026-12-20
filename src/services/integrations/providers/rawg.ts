@@ -38,6 +38,7 @@ export async function searchRawg(
             title: getString(record, 'name') || 'Unknown',
             subtitle: released ? released.slice(0, 4) : '',
             year: released ? released.slice(0, 4) : '',
+            released,
             image: getString(record, 'background_image'),
             provider: 'rawg' as const,
         };
