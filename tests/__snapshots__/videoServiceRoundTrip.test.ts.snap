@@ -18,6 +18,7 @@ exports[`VideoService round trip > reads a fully populated TV note 1`] = `
   "favorite": true,
   "filePath": "Library/Severance.md",
   "finished": "2022-04-08",
+  "finishedPrecision": null,
   "genres": [
     "drama",
     "mystery",
@@ -114,6 +115,7 @@ exports[`VideoService round trip > reads a fully populated TV note 1`] = `
   "seasons": 2,
   "sourceUrl": "https://www.themoviedb.org/tv/95396",
   "started": "2022-03-01",
+  "startedPrecision": null,
   "status": "watching",
   "summary": "Work life balance, literally.",
   "tags": [
@@ -141,6 +143,7 @@ exports[`VideoService round trip > reads a fully populated movie note 1`] = `
   "favorite": true,
   "filePath": "Library/Severance.md",
   "finished": "2022-04-08",
+  "finishedPrecision": null,
   "genres": [
     "drama",
     "mystery",
@@ -206,6 +209,7 @@ exports[`VideoService round trip > reads a fully populated movie note 1`] = `
   "runtime": "55 min",
   "sourceUrl": "https://www.themoviedb.org/tv/95396",
   "started": "2022-03-01",
+  "startedPrecision": null,
   "status": "watching",
   "summary": "Work life balance, literally.",
   "tags": [

@@ -17,6 +17,7 @@ import { mediaTypeLabel } from '../media/mediaTypes';
 import { removeModalCloseButton } from './modalChrome';
 import { decrementEpisode, incrementEpisode, setPartStatus } from '../utils/progress';
 import { HierarchicalDatePicker, validateDatePickers } from './HierarchicalDatePicker';
+import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDates';
 import { bindEditorToRelatedClick, bindRelatedItemClick, type RelatedItemClickHandler } from './RelatedMediaEditor';
 import { reconcileRelatedTypes } from './RelatedMediaEditor';
 
@@ -105,8 +106,11 @@ export class AnimeEditModal extends Modal {
         this.title = anime.displayName;
         this.year = anime.year;
         this.summary = anime.summary ?? anime.description ?? '';
-        this.started = this.normalizeDateInput(anime.started);
-        this.finished = this.normalizeDateInput(anime.finished) || this.formatDateForInput(anime.dateWatched);
+        this.started = toEditorPersonalDate(this.normalizeDateInput(anime.started), anime.startedPrecision);
+        this.finished = toEditorPersonalDate(
+            this.normalizeDateInput(anime.finished) || this.formatDateForInput(anime.dateWatched),
+            anime.finishedPrecision
+        );
         this.format = anime.format ?? 'tv';
         this.genres = this.normalizeGenres(anime.genres ?? []);
         this.studios = this.normalizeDisplayList(anime.studios ?? []);
@@ -679,7 +683,8 @@ export class AnimeEditModal extends Modal {
                 started,
                 startedTrigger,
                 () => this.started,
-                (value) => { this.started = value; }
+                (value) => { this.started = value; },
+                { allowPartial: true }
             );
             this.startedDatePicker.syncInput(this.started);
         }
@@ -690,7 +695,8 @@ export class AnimeEditModal extends Modal {
                 finished,
                 finishedTrigger,
                 () => this.finished,
-                (value) => { this.finished = value; }
+                (value) => { this.finished = value; },
+                { allowPartial: true }
             );
             this.finishedDatePicker.syncInput(this.finished);
         }
@@ -1347,8 +1353,11 @@ export class AnimeEditModal extends Modal {
             year: this.year,
             summary: this.summary,
             format: this.format,
-            started: this.started || null,
-            finished: this.finished || null,
+            // Partial dates are stored as a full date plus a precision key.
+            started: toStoredPersonalDate(this.started)?.date ?? null,
+            startedPrecision: toStoredPersonalDate(this.started)?.precision ?? null,
+            finished: toStoredPersonalDate(this.finished)?.date ?? null,
+            finishedPrecision: toStoredPersonalDate(this.finished)?.precision ?? null,
             integrationProvider: this.anime.integrationProvider ?? null,
             integrationId: this.anime.integrationId ?? null,
             genres: this.genres,

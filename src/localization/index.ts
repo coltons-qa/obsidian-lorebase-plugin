@@ -181,6 +181,7 @@ export type TranslationKey =
     | 'editPlatformPlaceholder' | 'editAddPlatform' | 'editNoPlatforms'
     | 'editLocalPath' | 'editOpen' | 'editTagPlaceholder'
     | 'editStarted' | 'editFinished' | 'editToday' | 'editMyNotes'
+    | 'datePrecisionExact' | 'datePrecisionMonth' | 'datePrecisionYear' | 'datePartialHint' | 'datePartialInvalid'
     | 'editDlc' | 'editRefreshDlc' | 'editNoDlc' | 'editCollapseDlc'
     | 'editDates' | 'editAdded' | 'editUpdated' | 'editUnknown'
     | 'editOverflow' | 'editRemoveHint' | 'editBreadcrumbGames' | 'editBreadcrumbAnime'
@@ -746,6 +747,11 @@ const EN: Record<TranslationKey, string> = {
     editStarted: 'Started',
     editFinished: 'Finished',
     editToday: 'Today',
+    datePrecisionExact: 'Exact date',
+    datePrecisionMonth: 'Year and month',
+    datePrecisionYear: 'Only year',
+    datePartialHint: 'Enter a full date, a month and year (12/2026) or just a year (2026).',
+    datePartialInvalid: 'Enter a valid date, month and year, or year.',
     editMyNotes: 'My Notes',
     editDlc: 'DLC',
     editRefreshDlc: 'Refresh DLC',
@@ -1439,6 +1445,11 @@ const RU: Record<TranslationKey, string> = {
     editStarted: 'Начало',
     editFinished: 'Конец',
     editToday: 'Сегодня',
+    datePrecisionExact: 'Точная дата',
+    datePrecisionMonth: 'Год и месяц',
+    datePrecisionYear: 'Только год',
+    datePartialHint: 'Введите полную дату, месяц и год (12.2026) или только год (2026).',
+    datePartialInvalid: 'Введите корректную дату, месяц и год или год.',
     editMyNotes: 'My Notes',
     editDlc: 'DLC',
     editRefreshDlc: 'Обновить DLC',
@@ -2133,6 +2144,11 @@ const UK: Record<TranslationKey, string> = {
     editStarted: 'Початок',
     editFinished: 'Кінець',
     editToday: 'Сьогодні',
+    datePrecisionExact: 'Точна дата',
+    datePrecisionMonth: 'Рік і місяць',
+    datePrecisionYear: 'Лише рік',
+    datePartialHint: 'Введіть повну дату, місяць і рік (12.2026) або лише рік (2026).',
+    datePartialInvalid: 'Введіть коректну дату, місяць і рік або рік.',
     editMyNotes: 'My Notes',
     editDlc: 'DLC',
     editRefreshDlc: 'Оновити DLC',

@@ -8,6 +8,7 @@ import { getRandomItem, parseNumber, parseRelatedMedia, parseUserRating, parseYe
 import { collectFieldTags, collectSeriesNames, collectTags, getAllMarkdownFiles, isTruthy, mapInFrameBatches, readFrontmatterValue } from './media/serviceUtils';
 import { upsertMarkdownSection } from './markdownSections';
 import { keyOf, readBoundFields, trimmedOrNull, writeBoundFields, writeNamedField } from '../fields/frontmatterIO';
+import { readDatePrecision } from '../utils/personalDates';
 
 export type ReadingMediaType = 'book' | 'manga';
 
@@ -97,6 +98,8 @@ export class ReadingService {
                 sourceUrl: this.readText(metadata, [keyOf(K, 'url')]) || null,
                 started: this.readDateText(metadata, [keyOf(K, 'started')]),
                 finished: this.readDateText(metadata, [keyOf(K, 'finished')]),
+                startedPrecision: readDatePrecision(metadata[keyOf(K, 'startedPrecision')]),
+                finishedPrecision: readDatePrecision(metadata[keyOf(K, 'finishedPrecision')]),
                 integrationProvider: this.normalizeProvider(this.readText(metadata, [keyOf(K, 'integrationSource', 0)])),
                 integrationId: this.readText(metadata, [keyOf(K, 'integrationSource', 1)]) || null,
                 relatedMedia: parseRelatedMedia(readFrontmatterValue(metadata, [keyOf(K, 'relatedMedia')])),
@@ -248,8 +251,15 @@ export class ReadingService {
         if ('status' in updates) write('status', updates.status);
         if ('userRating' in updates) write('userRating', updates.userRating ?? null);
         if ('cm_poster' in updates) frontmatterUpdates.cm_poster = updates.cm_poster ?? null;
-        if ('started' in updates) write('started', this.normalizeDateString(String(updates.started ?? '')) || null);
-        if ('finished' in updates) write('finished', this.normalizeDateString(String(updates.finished ?? '')) || null);
+        // A date written without a precision is exact, so its precision key is cleared.
+        if ('started' in updates) {
+            write('started', this.normalizeDateString(String(updates.started ?? '')) || null);
+            write('startedPrecision', readDatePrecision(updates.startedPrecision));
+        }
+        if ('finished' in updates) {
+            write('finished', this.normalizeDateString(String(updates.finished ?? '')) || null);
+            write('finishedPrecision', readDatePrecision(updates.finishedPrecision));
+        }
         if ('integrationProvider' in updates) write('integrationSource', updates.integrationProvider, keyOf(K, 'integrationSource', 0));
         if ('integrationId' in updates) write('integrationSource', updates.integrationId, keyOf(K, 'integrationSource', 1));
         if ('relatedMedia' in updates) write('relatedMedia', serializeRelatedMedia(updates.relatedMedia));

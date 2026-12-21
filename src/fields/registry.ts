@@ -147,6 +147,16 @@ const ratingField = (): Spec => ({
     template: { label: 'templateFieldRating', lines: ['rating: {{VALUE:rating}}'], defaultOn: true },
 });
 
+/**
+ * Marks a started or finished date as known only to the year or month (`year`, `month`).
+ * The date key still holds a full date; see `src/utils/personalDates.ts`. Absent when
+ * the date is exact.
+ */
+const datePrecisionFields = (): Spec[] => [
+    { name: 'startedPrecision', keys: ['started-precision'] },
+    { name: 'finishedPrecision', keys: ['finished-precision'] },
+];
+
 const communityFields = (kebab: boolean): Spec[] => {
     const rating = kebab ? 'community-rating' : 'communityRating';
     const votes = kebab ? 'community-votes' : 'communityVotes';
@@ -338,6 +348,7 @@ const GAME_FIELDS: Spec[] = [
     { name: 'tags', keys: ['tags'], legacyKeys: ['tag'] },
     { name: 'started', keys: ['started'] },
     { name: 'finished', keys: ['finished'], legacyKeys: ['dateCompleted', 'completionDate'] },
+    ...datePrecisionFields(),
     { name: 'dlc', keys: ['dlc'], provider: { dlc: 'dlc' }, refresh: 'always' },
     { name: 'relatedMedia', keys: ['related-media'], legacyKeys: ['related_media'] },
 ];
@@ -388,6 +399,9 @@ const ANIME_FIELDS: Spec[] = [
     urlField(),
     // No template: a provider total enrichment fills in.
     { name: 'seasonTotal', keys: ['season_total'], provider: { season_total: 'season_total' } },
+    // No template: AnimeService writes `started` and `finished` itself; their precision
+    // keys are declared here so the spelling has one home.
+    ...datePrecisionFields(),
 ];
 
 const videoFields = (kind: 'movies' | 'tv'): Spec[] => [
@@ -445,6 +459,7 @@ const videoFields = (kind: 'movies' | 'tv'): Spec[] => [
     { name: 'tags', keys: ['tags'], legacyKeys: ['tag'] },
     { name: 'started', keys: ['started'] },
     { name: 'finished', keys: ['finished'] },
+    ...datePrecisionFields(),
     { name: 'relatedMedia', keys: ['related-media'], legacyKeys: ['related_media'] },
 ];
 
@@ -582,6 +597,7 @@ const BOOK_FIELDS: Spec[] = [
     { name: 'audiobook', keys: ['audiobook'], item: { prop: 'audiobook', read: 'boolean', write: 'orFalse' } },
     { name: 'started', keys: ['started'] },
     { name: 'finished', keys: ['finished'] },
+    ...datePrecisionFields(),
     { name: 'relatedMedia', keys: ['related-media'], legacyKeys: ['related_media'] },
 ];
 
