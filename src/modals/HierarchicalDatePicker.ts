@@ -1,5 +1,6 @@
 import { Notice, setIcon } from 'obsidian';
 import { i18n, t } from '../localization';
+import { windowOf } from '../utils/timers';
 
 type DatePickerMode = 'days' | 'months' | 'years';
 
@@ -53,7 +54,7 @@ export class HierarchicalDatePicker {
             if (parsed) this.onChange(parsed);
         }
         if (!this.popover) return;
-        window.setTimeout(() => {
+        windowOf(this.popover).setTimeout(() => {
             if (!this.popover) return;
             const selected = parseIsoDate(this.getValue());
             if (selected) {
@@ -199,7 +200,7 @@ export class HierarchicalDatePicker {
         this.render();
         this.positionPopover();
 
-        window.setTimeout(() => {
+        windowOf(this.popover).setTimeout(() => {
             if (!this.popover) return;
             document.addEventListener('pointerdown', this.onDocumentPointerDown, true);
             document.addEventListener('keydown', this.onDocumentKeydown, true);

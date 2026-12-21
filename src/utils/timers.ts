@@ -12,3 +12,11 @@ export function scheduleInterval(callback: () => void, delay: number): () => voi
     return () => host.clearInterval(handle);
 }
 
+/**
+ * The window an element is shown in. On-screen work (animation frames,
+ * debounces, focus) should use it: a pop-out window runs its own frames, and
+ * the main window's can pause while it's hidden.
+ */
+export function windowOf(el: Node | null | undefined): Window {
+    return el?.ownerDocument?.defaultView ?? window;
+}

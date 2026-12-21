@@ -20,6 +20,7 @@ import { HierarchicalDatePicker, validateDatePickers } from './HierarchicalDateP
 import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDates';
 import { bindEditorToRelatedClick, bindRelatedItemClick, type RelatedItemClickHandler } from './RelatedMediaEditor';
 import { reconcileRelatedTypes } from './RelatedMediaEditor';
+import { windowOf } from '../utils/timers';
 
 type PartDraft = AnimePart;
 type AnimePartsRefreshResult = {
@@ -666,7 +667,7 @@ export class AnimeEditModal extends Modal {
             this.notesExpanded = !this.notesExpanded;
             this.updateNotesDisclosureUI(root);
             if (this.notesExpanded) {
-                window.setTimeout(() => this.qs<HTMLTextAreaElement>(root, '[data-field="summary"]')?.focus(), 0);
+                windowOf(root).setTimeout(() => this.qs<HTMLTextAreaElement>(root, '[data-field="summary"]')?.focus(), 0);
             }
         });
     }

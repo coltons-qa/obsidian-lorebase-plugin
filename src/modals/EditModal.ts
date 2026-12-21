@@ -20,6 +20,7 @@ import { bindManualFields, manualFieldInputsHtml, repeatableSwitchHtml } from '.
 import { removeModalCloseButton } from './modalChrome';
 import { formatPartialDateForInput, HierarchicalDatePicker, validateDatePickers } from './HierarchicalDatePicker';
 import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDates';
+import { windowOf } from '../utils/timers';
 
 /**
  * HowLongToBeat times as the editor shows them. Steam Sync and imports write the
@@ -764,7 +765,7 @@ export class EditModal extends Modal {
             this.notesExpanded = !this.notesExpanded;
             this.updateNotesDisclosureUI(root);
             if (this.notesExpanded) {
-                window.setTimeout(() => this.qs<HTMLTextAreaElement>(root, '[data-field="notes"]')?.focus(), 0);
+                windowOf(root).setTimeout(() => this.qs<HTMLTextAreaElement>(root, '[data-field="notes"]')?.focus(), 0);
             }
         });
     }
@@ -849,7 +850,7 @@ export class EditModal extends Modal {
         panel?.toggleClass('is-collapsed', !this.notesExpanded);
         if (this.notesExpanded) {
             const notes = this.qs<HTMLTextAreaElement>(root, '[data-field="notes"]');
-            if (notes) window.requestAnimationFrame(() => this.autoResizeNotes(notes));
+            if (notes) windowOf(root).requestAnimationFrame(() => this.autoResizeNotes(notes));
         }
         const button = this.qs<HTMLButtonElement>(root, '[data-action="toggle-notes"]');
         if (button) {

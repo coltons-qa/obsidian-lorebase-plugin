@@ -23,6 +23,7 @@ import { hasActiveTagFilters } from './toolbar/stateUtils';
 import { TagGroups, TagSummary, ToolbarCallbacks } from './toolbar/types';
 import { cloneLibraryViewState, createRuleId, libraryViewStatesEqual } from '../services/media/libraryViewState';
 import { createLorebaseDropdown, LorebaseDropdownOption } from './LorebaseDropdown';
+import { windowOf } from '../utils/timers';
 
 export type { ToolbarCallbacks } from './toolbar/types';
 
@@ -94,7 +95,7 @@ export class Toolbar {
             event.preventDefault();
             this.mediaTrayOpen = false;
             this.render();
-            window.requestAnimationFrame(() => this.mediaTrigger?.focus());
+            windowOf(this.container).requestAnimationFrame(() => this.mediaTrigger?.focus());
         };
         this.container = parent.createDiv({ cls: 'lorebase-toolbar' });
         this.dropdownManager = new DropdownManager(this.container);
@@ -282,7 +283,7 @@ export class Toolbar {
         close.addEventListener('click', () => {
             this.mediaTrayOpen = false;
             this.render();
-            window.requestAnimationFrame(() => this.mediaTrigger?.focus());
+            windowOf(this.container).requestAnimationFrame(() => this.mediaTrigger?.focus());
         });
     }
 
@@ -857,10 +858,10 @@ export class Toolbar {
             const value = searchInput.value;
 
             if (this.searchTimeout) {
-                window.clearTimeout(this.searchTimeout);
+                windowOf(this.container).clearTimeout(this.searchTimeout);
             }
 
-            this.searchTimeout = window.setTimeout(() => {
+            this.searchTimeout = windowOf(this.container).setTimeout(() => {
                 this.currentFilter.searchTerm = value;
                 this.callbacks.onSearch(value);
             }, SEARCH_DEBOUNCE_MS);
@@ -1085,7 +1086,7 @@ export class Toolbar {
      */
     destroy(): void {
         if (this.searchTimeout) {
-            window.clearTimeout(this.searchTimeout);
+            windowOf(this.container).clearTimeout(this.searchTimeout);
             this.searchTimeout = null;
         }
 

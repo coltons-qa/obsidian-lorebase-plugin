@@ -38,6 +38,7 @@ import {
     collectYamlFieldDefinitions,
     groupMediaItems,
 } from '../services/media/libraryViewState';
+import { windowOf } from '../utils/timers';
 
 type AppSettingsApi = { open: () => void; openTabById: (id: string) => void };
 type IdleDeadlineLike = { didTimeout: boolean; timeRemaining: () => number };
@@ -67,6 +68,11 @@ const OPTIMISTIC_METADATA_SUPPRESS_MS = 1200;
  * Main library view with virtualized card grid
  */
 export class LibraryView extends ItemView {
+    /** The window this view is shown in, which may be a pop-out. */
+    private get win(): Window {
+        return windowOf(this.containerEl);
+    }
+
     private plugin: LorebasePluginInterface;
     private gameService: GameService;
     private animeService: AnimeService;
@@ -244,7 +250,7 @@ export class LibraryView extends ItemView {
             this.cancelScheduledVisualRefresh();
             this.cleanupLayoutResize();
             if (this.editScrollRestoreTimerId !== null) {
-                window.clearTimeout(this.editScrollRestoreTimerId);
+                this.win.clearTimeout(this.editScrollRestoreTimerId);
                 this.editScrollRestoreTimerId = null;
             }
 
@@ -387,7 +393,7 @@ export class LibraryView extends ItemView {
 
     private beginEditScrollRestore(filePath: string, scrollTop: number): void {
         if (this.editScrollRestoreTimerId !== null) {
-            window.clearTimeout(this.editScrollRestoreTimerId);
+            this.win.clearTimeout(this.editScrollRestoreTimerId);
             this.editScrollRestoreTimerId = null;
         }
         this.editScrollRestore = { filePath, scrollTop };
@@ -395,9 +401,9 @@ export class LibraryView extends ItemView {
 
     private finishEditScrollRestore(filePath: string): void {
         if (this.editScrollRestoreTimerId !== null) {
-            window.clearTimeout(this.editScrollRestoreTimerId);
+            this.win.clearTimeout(this.editScrollRestoreTimerId);
         }
-        this.editScrollRestoreTimerId = window.setTimeout(() => {
+        this.editScrollRestoreTimerId = this.win.setTimeout(() => {
             this.editScrollRestoreTimerId = null;
             if (this.editScrollRestore?.filePath === filePath) {
                 this.editScrollRestore = null;
@@ -621,7 +627,7 @@ export class LibraryView extends ItemView {
             return;
         }
 
-        this.filterRafId = window.requestAnimationFrame(() => {
+        this.filterRafId = this.win.requestAnimationFrame(() => {
             this.filterRafId = null;
             const scrollMode = this.pendingFilterScrollMode;
             const scrollTop = this.pendingFilterScrollTop;
@@ -699,7 +705,7 @@ export class LibraryView extends ItemView {
 
     private cancelScheduledFilter(): void {
         if (this.filterRafId !== null) {
-            window.cancelAnimationFrame(this.filterRafId);
+            this.win.cancelAnimationFrame(this.filterRafId);
             this.filterRafId = null;
         }
         this.pendingFilterScrollMode = 'none';
@@ -854,7 +860,7 @@ export class LibraryView extends ItemView {
     private finishContentRebuild(version: number, onReady: () => void): void {
         if (this.isDestroyed || version !== this.renderVersion || !this.libraryContentEl) return;
         onReady();
-        window.requestAnimationFrame(() => {
+        this.win.requestAnimationFrame(() => {
             if (this.isDestroyed || version !== this.renderVersion || !this.libraryContentEl) return;
             const content = this.libraryContentEl;
             content.removeClass('is-rebuilding');
@@ -928,7 +934,7 @@ export class LibraryView extends ItemView {
             }
 
             if (index < tasks.length) {
-                this.cardBatchRafId = window.requestAnimationFrame(() => {
+                this.cardBatchRafId = this.win.requestAnimationFrame(() => {
                     this.cardBatchRafId = null;
                     renderNextBatch();
                 });
@@ -944,7 +950,7 @@ export class LibraryView extends ItemView {
 
     private cancelCardBatch(): void {
         if (this.cardBatchRafId !== null) {
-            window.cancelAnimationFrame(this.cardBatchRafId);
+            this.win.cancelAnimationFrame(this.cardBatchRafId);
             this.cardBatchRafId = null;
         }
     }
@@ -1001,7 +1007,7 @@ export class LibraryView extends ItemView {
 
     private waitForNextFrame(): Promise<void> {
         return new Promise((resolve) => {
-            window.requestAnimationFrame(() => resolve());
+            this.win.requestAnimationFrame(() => resolve());
         });
     }
 
@@ -1010,7 +1016,7 @@ export class LibraryView extends ItemView {
 
         if (this.resizeLayoutRafId !== null) return;
 
-        this.resizeLayoutRafId = window.requestAnimationFrame(() => {
+        this.resizeLayoutRafId = this.win.requestAnimationFrame(() => {
             this.resizeLayoutRafId = null;
             if (this.isDestroyed || !this.libraryContentEl) return;
 
@@ -1093,10 +1099,10 @@ export class LibraryView extends ItemView {
         }
 
         if (this.resizeSettleTimerId !== null) {
-            window.clearTimeout(this.resizeSettleTimerId);
+            this.win.clearTimeout(this.resizeSettleTimerId);
         }
 
-        this.resizeSettleTimerId = window.setTimeout(() => {
+        this.resizeSettleTimerId = this.win.setTimeout(() => {
             this.resizeSettleTimerId = null;
             this.scheduleVirtualLayoutRefresh(() => {
                 this.virtualGrid?.setLayoutResizing(false);
@@ -1112,12 +1118,12 @@ export class LibraryView extends ItemView {
         this.lastObservedLayoutWidth = null;
 
         if (this.resizeLayoutRafId !== null) {
-            window.cancelAnimationFrame(this.resizeLayoutRafId);
+            this.win.cancelAnimationFrame(this.resizeLayoutRafId);
             this.resizeLayoutRafId = null;
         }
 
         if (this.resizeSettleTimerId !== null) {
-            window.clearTimeout(this.resizeSettleTimerId);
+            this.win.clearTimeout(this.resizeSettleTimerId);
             this.resizeSettleTimerId = null;
         }
 
@@ -1378,7 +1384,7 @@ export class LibraryView extends ItemView {
             item,
             () => {
                 this.refreshFileFromCache(item.filePath);
-                window.setTimeout(() => this.refreshFileFromCache(item.filePath), 100);
+                this.win.setTimeout(() => this.refreshFileFromCache(item.filePath), 100);
                 this.finishEditScrollRestore(item.filePath);
             },
             () => this.beginEditScrollRestore(item.filePath, scrollTop)
@@ -1829,7 +1835,7 @@ export class LibraryView extends ItemView {
         };
 
         const idleWindow = window as IdleWindowLike;
-        this.visualRefreshRafId = window.requestAnimationFrame(() => {
+        this.visualRefreshRafId = this.win.requestAnimationFrame(() => {
             this.visualRefreshRafId = null;
             if (typeof idleWindow.requestIdleCallback === 'function') {
                 this.visualRefreshIdleId = idleWindow.requestIdleCallback(() => {
@@ -1837,13 +1843,13 @@ export class LibraryView extends ItemView {
                 }, { timeout: VISUAL_REFRESH_IDLE_TIMEOUT_MS });
                 return;
             }
-            this.visualRefreshIdleId = window.setTimeout(run, VISUAL_REFRESH_FALLBACK_MS);
+            this.visualRefreshIdleId = this.win.setTimeout(run, VISUAL_REFRESH_FALLBACK_MS);
         });
     }
 
     private cancelScheduledVisualRefresh(): void {
         if (this.visualRefreshRafId !== null) {
-            window.cancelAnimationFrame(this.visualRefreshRafId);
+            this.win.cancelAnimationFrame(this.visualRefreshRafId);
             this.visualRefreshRafId = null;
         }
 
@@ -1852,7 +1858,7 @@ export class LibraryView extends ItemView {
             if (typeof idleWindow.cancelIdleCallback === 'function') {
                 idleWindow.cancelIdleCallback(this.visualRefreshIdleId);
             } else {
-                window.clearTimeout(this.visualRefreshIdleId);
+                this.win.clearTimeout(this.visualRefreshIdleId);
             }
             this.visualRefreshIdleId = null;
         }

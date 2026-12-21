@@ -16,6 +16,7 @@ import { removeModalCloseButton } from './modalChrome';
 import { HierarchicalDatePicker, validateDatePickers } from './HierarchicalDatePicker';
 import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDates';
 import { normalizeProgress, stepProgress } from '../utils/progress';
+import { windowOf } from '../utils/timers';
 
 type ReadingUpdates = Partial<ReadingItem> & Record<string, unknown>;
 type NotesMode = 'description' | 'myNotes';
@@ -514,7 +515,7 @@ export class ReadingEditModal extends Modal {
             this.notesExpanded = !this.notesExpanded;
             this.updateNotesDisclosureUI(root);
             if (this.notesExpanded) {
-                window.setTimeout(() => this.qs<HTMLTextAreaElement>(root, '[data-field="summary"]')?.focus(), 0);
+                windowOf(root).setTimeout(() => this.qs<HTMLTextAreaElement>(root, '[data-field="summary"]')?.focus(), 0);
             }
         });
     }

@@ -1,4 +1,5 @@
 import { TFile, TFolder } from 'obsidian';
+import { scheduleTimeout } from '../../utils/timers';
 import type { MediaType } from '../../types';
 import { isMediaType } from '../../media/mediaTypes';
 import { normalizeObsidianTag } from '../../settings/settingsNormalization';
@@ -80,10 +81,18 @@ export async function mapInFrameBatches<TInput, TOutput>(
 function yieldToNextFrame(): Promise<void> {
     return new Promise((resolve) => {
         if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-            window.requestAnimationFrame(() => resolve());
+            let frame: number | undefined;
+            const finish = (): void => {
+                cancelTimer();
+                if (frame !== undefined) window.cancelAnimationFrame(frame);
+                resolve();
+            };
+            // Chromium pauses animation frames in a hidden window; loading must still finish then.
+            const cancelTimer = scheduleTimeout(finish, 32);
+            frame = window.requestAnimationFrame(finish);
             return;
         }
-        window.setTimeout(resolve, 0);
+        scheduleTimeout(resolve, 0);
     });
 }
 

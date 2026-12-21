@@ -1,3 +1,4 @@
+import { windowOf } from '../utils/timers';
 /**
  * LOREBASE - Modal chrome
  */
@@ -13,5 +14,5 @@ const CLOSE_BUTTON_SELECTOR = '.modal-close-button, .modal-header-button';
  */
 export function removeModalCloseButton(modalEl: HTMLElement): void {
     modalEl.querySelector(CLOSE_BUTTON_SELECTOR)?.remove();
-    window.setTimeout(() => modalEl.querySelector(CLOSE_BUTTON_SELECTOR)?.remove(), 0);
+    windowOf(modalEl).setTimeout(() => modalEl.querySelector(CLOSE_BUTTON_SELECTOR)?.remove(), 0);
 }

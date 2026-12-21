@@ -1,4 +1,5 @@
 import { setIcon } from 'obsidian';
+import { windowOf } from '../../utils/timers';
 
 type DropdownOptions = {
     icon: string;
@@ -78,8 +79,9 @@ export class DropdownManager {
             panel.addClass('is-open');
             button.addClass('is-open');
             button.setAttribute('aria-expanded', 'true');
-            if (panel.hasClass('lorebase-view-panel') && window.matchMedia('(max-width: 768px)').matches) {
-                window.requestAnimationFrame(() => {
+            const view = windowOf(panel);
+            if (panel.hasClass('lorebase-view-panel') && view.matchMedia('(max-width: 768px)').matches) {
+                view.requestAnimationFrame(() => {
                     panel.querySelector<HTMLElement>('select, input, button:not([disabled])')?.focus();
                 });
             }
