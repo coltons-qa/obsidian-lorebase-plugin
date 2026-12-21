@@ -10,6 +10,7 @@ import { createMediaTabs } from './mediaTabs';
 import { renderResetSettings } from './reset';
 import { normalizeObsidianTag } from '../settingsNormalization';
 import type { MediaTypeKey, SettingsSectionContext } from './types';
+import { windowOf } from '../../utils/timers';
 
 type BadgeKey = keyof LorebaseSettings['badges'];
 type OverlayFieldKey = keyof LorebaseSettings['overlayTextLayout'];
@@ -434,11 +435,11 @@ function renderBadgesEditor(context: SettingsSectionContext, container: HTMLElem
 
     const scheduleVisualRefresh = (): void => {
         if (visualRefreshTimer !== null) {
-            window.clearTimeout(visualRefreshTimer);
+            windowOf(container).clearTimeout(visualRefreshTimer);
         }
-        visualRefreshTimer = window.setTimeout(() => {
+        visualRefreshTimer = windowOf(container).setTimeout(() => {
             visualRefreshTimer = null;
-            window.requestAnimationFrame(() => {
+            windowOf(container).requestAnimationFrame(() => {
                 context.plugin.refreshViewsVisuals();
             });
         }, VISUAL_REFRESH_DEBOUNCE_MS);
@@ -465,9 +466,9 @@ function renderBadgesEditor(context: SettingsSectionContext, container: HTMLElem
     const persistPreviewChanges = (): void => {
         scheduleVisualRefresh();
         if (persistTimer !== null) {
-            window.clearTimeout(persistTimer);
+            windowOf(container).clearTimeout(persistTimer);
         }
-        persistTimer = window.setTimeout(() => {
+        persistTimer = windowOf(container).setTimeout(() => {
             persistTimer = null;
             void flushPersistPreviewChanges();
         }, BADGES_PERSIST_DEBOUNCE_MS);
@@ -793,14 +794,14 @@ function renderBadgesEditor(context: SettingsSectionContext, container: HTMLElem
     let overlayLayoutFrame: number | null = null;
     const scheduleOverlayLayout = (): void => {
         if (overlayLayoutFrame !== null) return;
-        overlayLayoutFrame = window.requestAnimationFrame(() => {
+        overlayLayoutFrame = windowOf(container).requestAnimationFrame(() => {
             overlayLayoutFrame = null;
             applyOverlayLayout();
         });
     };
     const flushOverlayLayoutNow = (): void => {
         if (overlayLayoutFrame !== null) {
-            window.cancelAnimationFrame(overlayLayoutFrame);
+            windowOf(container).cancelAnimationFrame(overlayLayoutFrame);
             overlayLayoutFrame = null;
         }
         applyOverlayLayout();
@@ -1569,7 +1570,7 @@ function renderBadgeOptions(
     };
 
     const refreshVisualsSoon = (): void => {
-        window.requestAnimationFrame(() => {
+        windowOf(container).requestAnimationFrame(() => {
             context.plugin.refreshViewsVisuals();
         });
     };

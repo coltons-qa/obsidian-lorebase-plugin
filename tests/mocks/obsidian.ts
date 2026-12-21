@@ -59,6 +59,9 @@ if (typeof window === 'undefined') {
     Object.defineProperty(globalThis, 'window', {
         value: {
             setTimeout: (...args: Parameters<typeof setTimeout>) => setTimeout(...args),
+            clearTimeout: (...args: Parameters<typeof clearTimeout>) => clearTimeout(...args),
+            setInterval: (...args: Parameters<typeof setInterval>) => setInterval(...args),
+            clearInterval: (...args: Parameters<typeof clearInterval>) => clearInterval(...args),
         },
         configurable: true,
     });

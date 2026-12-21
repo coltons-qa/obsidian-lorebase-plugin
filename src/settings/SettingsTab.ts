@@ -19,6 +19,7 @@ import { getImportSectionDesc, getImportSectionLabel, renderImportSection } from
 import { renderIntegrationsSection } from './sections/integrations';
 import { renderMediaSettings } from './sections/library';
 import type { CollapsibleGroupElements, MediaTabScope, MediaTypeKey, SettingsSectionContext } from './sections/types';
+import { windowOf } from '../utils/timers';
 
 type SettingsSectionId =
     | 'general'
@@ -415,7 +416,7 @@ export class LorebaseSettingTab extends PluginSettingTab {
 
     private restoreScrollState(state: { host: HTMLElement; top: number }): void {
         // Wait a frame so the new settings DOM is fully measured before restoring.
-        window.requestAnimationFrame(() => {
+        windowOf(this.containerEl).requestAnimationFrame(() => {
             state.host.scrollTop = state.top;
         });
     }

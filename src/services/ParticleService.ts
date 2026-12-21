@@ -1,11 +1,14 @@
 ﻿import { ParticleEffect } from '../types';
 import { PARTICLE_INTENSITY_MAX, PARTICLE_INTENSITY_MIN } from '../constants';
+import { windowOf } from '../utils/timers';
 
 export class ParticleService {
     private container: HTMLElement | null = null;
     private effect: ParticleEffect = 'none';
     private intensity = PARTICLE_INTENSITY_MAX;
     private rafId: number | null = null;
+    /** The window the pending frame was requested on, so it can be cancelled there. */
+    private frameWindow: Window = window;
 
     apply(effect: ParticleEffect, intensity: number): void {
         const nextEffect: ParticleEffect = effect || 'none';
@@ -29,7 +32,7 @@ export class ParticleService {
 
     destroy(): void {
         if (this.rafId !== null) {
-            window.cancelAnimationFrame(this.rafId);
+            this.frameWindow.cancelAnimationFrame(this.rafId);
             this.rafId = null;
         }
 
@@ -64,10 +67,11 @@ export class ParticleService {
 
     private scheduleRender(): void {
         if (this.rafId !== null) {
-            window.cancelAnimationFrame(this.rafId);
+            this.frameWindow.cancelAnimationFrame(this.rafId);
         }
 
-        this.rafId = window.requestAnimationFrame(() => {
+        this.frameWindow = windowOf(this.container);
+        this.rafId = this.frameWindow.requestAnimationFrame(() => {
             this.rafId = null;
             this.render();
         });

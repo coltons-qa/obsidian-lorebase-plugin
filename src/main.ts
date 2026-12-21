@@ -50,6 +50,7 @@ import { getMediaTypeInfo, MEDIA_TYPES } from './media/mediaTypes';
 import { filterRefreshValues } from './fields/registry';
 import { customizationFallbackKey, customizationKey } from './settings/customizationKeys';
 import type { FolderTypeEntry } from './services/media/serviceUtils';
+import { scheduleTimeout } from './utils/timers';
 
 // =============================================================================
 // LOREBASE PLUGIN
@@ -1615,7 +1616,7 @@ export default class LorebasePlugin extends Plugin {
                     if (!source || !target) continue;
                     try {
                         if (attemptedRequest && cooldownMs > 0) {
-                            await new Promise<void>((resolve) => window.setTimeout(resolve, cooldownMs));
+                            await new Promise<void>((resolve) => scheduleTimeout(resolve, cooldownMs));
                         }
                         attemptedRequest = true;
                         const enrichment = await this.integrationService.getMediaEnrichment(target, source);

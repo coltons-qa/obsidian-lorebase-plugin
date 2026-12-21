@@ -1,4 +1,5 @@
 import { GameCard } from '../../components/GameCard';
+import { windowOf } from '../../utils/timers';
 
 type VirtualGridOrientation = 'vertical' | 'horizontal';
 
@@ -54,7 +55,7 @@ export class VirtualGrid<T> {
         }
 
         if (this.rafId !== null) {
-            window.cancelAnimationFrame(this.rafId);
+            windowOf(this.options.scrollContainer).cancelAnimationFrame(this.rafId);
             this.rafId = null;
         }
 
@@ -122,7 +123,7 @@ export class VirtualGrid<T> {
     private scheduleUpdate(): void {
         if (this.rafId !== null) return;
 
-        this.rafId = window.requestAnimationFrame(() => {
+        this.rafId = windowOf(this.options.scrollContainer).requestAnimationFrame(() => {
             this.rafId = null;
             this.updateVisibleCards();
         });
@@ -231,7 +232,7 @@ export class VirtualGroupedGrid<T> implements VirtualGridController {
             this.options.scrollContainer.removeEventListener('scroll', this.scrollHandler);
             this.scrollHandler = null;
         }
-        if (this.rafId !== null) window.cancelAnimationFrame(this.rafId);
+        if (this.rafId !== null) windowOf(this.options.scrollContainer).cancelAnimationFrame(this.rafId);
         for (const card of this.visibleCards.values()) card.destroy();
         this.visibleCards.clear();
         this.headers = [];
@@ -311,7 +312,7 @@ export class VirtualGroupedGrid<T> implements VirtualGridController {
 
     private scheduleUpdate(): void {
         if (this.rafId !== null) return;
-        this.rafId = window.requestAnimationFrame(() => {
+        this.rafId = windowOf(this.options.scrollContainer).requestAnimationFrame(() => {
             this.rafId = null;
             this.updateVisibleCards();
         });

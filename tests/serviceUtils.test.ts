@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { extractFrontmatterBlock, isFileInFolder, mapInFrameBatches, resolveMediaType } from '../src/services/media/serviceUtils';
 import type { FolderTypeEntry } from '../src/services/media/serviceUtils';
 
@@ -129,5 +129,22 @@ describe('resolveMediaType', () => {
         // This is THE bug: before the fix, folders.find() returned 'game' for everything in Library/.
         expect(resolveMediaType('Library/Dune.md', 'book', sharedFolders)).toBe('book');
         expect(resolveMediaType('Library/Dune.md', 'book', sharedFolders)).not.toBe('game');
+    });
+});
+
+describe('mapInFrameBatches in a hidden window', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+    });
+
+    it('finishes when the browser pauses animation frames', async () => {
+        vi.useFakeTimers();
+        const cancel = vi.fn();
+        vi.stubGlobal('window', { ...window, requestAnimationFrame: vi.fn(() => 123), cancelAnimationFrame: cancel });
+        const loading = mapInFrameBatches([1, 2, 3], (value) => value, 1);
+        await vi.advanceTimersByTimeAsync(64);
+        expect(await loading).toEqual([1, 2, 3]);
+        expect(cancel).toHaveBeenCalledWith(123);
     });
 });

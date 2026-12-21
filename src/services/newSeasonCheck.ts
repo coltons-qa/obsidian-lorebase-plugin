@@ -6,6 +6,7 @@ import type { TvItem, VideoPart } from '../types';
 import type { MediaSourceSelection } from './integrations/types';
 import { extractFrontmatterBlock } from './media/serviceUtils';
 import { NEW_TAG } from '../constants';
+import { scheduleTimeout } from '../utils/timers';
 
 export interface NewSeasonCheckResult {
     checked: number;
@@ -254,5 +255,5 @@ interface PartComparison {
 }
 
 function sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+    return new Promise((resolve) => scheduleTimeout(resolve, ms));
 }

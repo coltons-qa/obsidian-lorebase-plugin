@@ -1,4 +1,6 @@
 import { App, TFolder, requestUrl } from 'obsidian';
+import { requestWithDeadline, RequestTimeoutError } from './requestDeadline';
+import { scheduleTimeout } from '../../utils/timers';
 import type { IntegrationTemplateSettings } from '../../types';
 import { getHowLongToBeatTimes } from './providers/howlongtobeat';
 import type { JsonFetcher } from './providers/common';
@@ -288,7 +290,7 @@ async function requestUrlSafely(options: RequestUrlOptions): Promise<RequestUrlR
         while (true) {
             const attemptStartedAt = Date.now();
             try {
-                const response = await requestUrl(options);
+                const response = await requestWithDeadline(() => requestUrl(options));
                 state.nextAllowedAt = Date.now() + getRequestIntervalMs(origin);
                 if (response.status >= 400) {
                     throw createHttpError(response.status, origin, readRetryAfterMs(response.headers));
@@ -309,7 +311,9 @@ async function requestUrlSafely(options: RequestUrlOptions): Promise<RequestUrlR
                 state.nextAllowedAt = Date.now() + getRequestIntervalMs(origin);
                 const normalized = normalizeRequestError(error, origin);
                 registerProviderBlock(state, normalized);
-                const willRetry = shouldRetryTransient(normalized.status, retryCount, origin);
+                // A request that timed out isn't retried: it could hold up the queue for minutes.
+                const willRetry = !(error instanceof RequestTimeoutError)
+                    && shouldRetryTransient(normalized.status, retryCount, origin);
                 const isExpectedProbeMiss = method === 'HEAD' && normalized.status === 404;
                 if (!isExpectedProbeMiss) {
                     recordIntegrationDiagnostic({
@@ -569,5 +573,5 @@ function formatWaitTime(milliseconds: number): string {
 async function waitUntil(timestamp: number): Promise<void> {
     const delayMs = timestamp - Date.now();
     if (delayMs <= 0) return;
-    await new Promise<void>((resolve) => window.setTimeout(resolve, delayMs));
+    await new Promise<void>((resolve) => scheduleTimeout(resolve, delayMs));
 }

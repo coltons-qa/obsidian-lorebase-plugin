@@ -19,6 +19,7 @@ import { getAniListDetails, getAniListMangaDetails, searchAniList, searchAniList
 import { getJikanDetails, getLegacyJikanMangaDetails, searchJikan } from './integrations/providers/jikan';
 import { getGoogleBooksDetails, searchGoogleBooks } from './integrations/providers/googlebooks';
 import { getOpenLibraryDetails, searchOpenLibrary } from './integrations/providers/openlibrary';
+import { scheduleTimeout } from '../utils/timers';
 import { getHardcoverBookDetails, searchHardcoverBooks } from './integrations/providers/hardcover';
 import { getIgdbDetails, getIgdbDlcForGame, searchIgdb } from './integrations/providers/igdb';
 import { getMangaUpdatesDetails, searchMangaUpdates } from './integrations/providers/mangaupdates';
@@ -710,7 +711,7 @@ export class IntegrationService {
     }
 
     private wait(milliseconds: number): Promise<void> {
-        return new Promise(resolve => window.setTimeout(resolve, milliseconds));
+        return new Promise(resolve => scheduleTimeout(resolve, milliseconds));
     }
 
     private buildExistingFileMeta(kind: MediaKind, provider: string, year: string): string[] {

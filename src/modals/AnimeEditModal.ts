@@ -20,6 +20,8 @@ import { HierarchicalDatePicker, validateDatePickers } from './HierarchicalDateP
 import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDates';
 import { bindEditorToRelatedClick, bindRelatedItemClick, type RelatedItemClickHandler } from './RelatedMediaEditor';
 import { reconcileRelatedTypes } from './RelatedMediaEditor';
+import { windowOf } from '../utils/timers';
+import { appendEditorTemplate } from './editorTemplate';
 
 type PartDraft = AnimePart;
 type AnimePartsRefreshResult = {
@@ -134,7 +136,7 @@ export class AnimeEditModal extends Modal {
         this.modalEl.addEventListener('keydown', this.onKeydown);
 
         const root = contentEl.createDiv({ cls: 'lorebase-editmode-root lorebase-editmode-anime-root lorebase-modal-panel' });
-        root.appendChild(this.createTemplateFragment(this.buildTemplate()));
+        appendEditorTemplate(root, this.buildTemplate());
         this.bindStaticContent(root);
         this.bindHeader(root);
         this.bindQuickSettings(root);
@@ -164,15 +166,6 @@ export class AnimeEditModal extends Modal {
         this.modalEl.removeEventListener('keydown', this.onKeydown);
         this.contentEl.empty();
         this.modalEl.removeClass('lorebase-editmode-modal-shell');
-    }
-
-    private createTemplateFragment(template: string): DocumentFragment {
-        const parsed = new DOMParser().parseFromString(template, 'text/html');
-        const fragment = createFragment();
-        for (const child of Array.from(parsed.body.childNodes)) {
-            fragment.appendChild(child.cloneNode(true));
-        }
-        return fragment;
     }
 
     private buildTemplate(): string {
@@ -666,7 +659,7 @@ export class AnimeEditModal extends Modal {
             this.notesExpanded = !this.notesExpanded;
             this.updateNotesDisclosureUI(root);
             if (this.notesExpanded) {
-                window.setTimeout(() => this.qs<HTMLTextAreaElement>(root, '[data-field="summary"]')?.focus(), 0);
+                windowOf(root).setTimeout(() => this.qs<HTMLTextAreaElement>(root, '[data-field="summary"]')?.focus(), 0);
             }
         });
     }

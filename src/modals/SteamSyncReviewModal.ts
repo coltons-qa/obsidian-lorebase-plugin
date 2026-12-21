@@ -1,6 +1,7 @@
 import { App, Modal, setIcon } from 'obsidian';
 import type { SteamImportCandidate } from '../services/SteamSyncService';
 import type { Language } from '../types';
+import { windowOf } from '../utils/timers';
 
 type SteamReviewFilter = 'all' | 'played' | 'wishlist' | 'selected';
 
@@ -115,7 +116,7 @@ export class SteamSyncReviewModal extends Modal {
 
     onClose(): void {
         if (this.searchTimerId !== null) {
-            window.clearTimeout(this.searchTimerId);
+            windowOf(this.modalEl).clearTimeout(this.searchTimerId);
             this.searchTimerId = null;
         }
         this.modalEl.removeClass('lorebase-steam-review-modal-container');
@@ -150,8 +151,8 @@ export class SteamSyncReviewModal extends Modal {
         search.value = this.query;
         search.addEventListener('input', () => {
             this.query = search.value.trim().toLowerCase();
-            if (this.searchTimerId !== null) window.clearTimeout(this.searchTimerId);
-            this.searchTimerId = window.setTimeout(() => {
+            if (this.searchTimerId !== null) windowOf(this.modalEl).clearTimeout(this.searchTimerId);
+            this.searchTimerId = windowOf(this.modalEl).setTimeout(() => {
                 this.searchTimerId = null;
                 this.renderList();
             }, 100);
