@@ -374,6 +374,8 @@ function throwIfCircuitOpen(origin: string, state: RequestState): void {
 
 function registerProviderBlock(state: RequestState, error: IntegrationRequestError): void {
     if (error.status !== 403 && error.status !== 429) return;
+    // A Hardcover 403 means the token lacks permission, not a temporary block.
+    if (error.status === 403 && safeHostname(error.origin) === 'api.hardcover.app') return;
     const fallback = error.status === 403 ? DEFAULT_FORBIDDEN_BLOCK_MS : DEFAULT_RATE_LIMIT_BLOCK_MS;
     const blockMs = Math.min(MAX_RETRY_AFTER_MS, Math.max(error.retryAfterMs, fallback));
     state.blockedUntil = Math.max(state.blockedUntil, Date.now() + blockMs);
@@ -397,6 +399,14 @@ function createHttpError(status: number, origin: string, retryAfterMs = 0): Inte
     const provider = getProviderLabel(origin);
     const waitText = retryAfterMs > 0 ? ` Try again in ${formatWaitTime(retryAfterMs)}.` : '';
     if (status === 403) {
+        if (safeHostname(origin) === 'api.hardcover.app') {
+            return new IntegrationRequestError(
+                'Hardcover rejected the API token (HTTP 403). Create or update the token with read:catalog or read:catalog:search permission in Hardcover settings.',
+                status,
+                origin,
+                retryAfterMs
+            );
+        }
         return new IntegrationRequestError(
             `${provider} temporarily denied requests (HTTP 403). Automatic requests were paused to prevent a longer block.${waitText || ' Try again in about 15 minutes.'}`,
             status,

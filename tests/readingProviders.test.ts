@@ -77,6 +77,7 @@ describe('reading providers', () => {
             title: 'The Way of Kings',
             provider: 'hardcover',
             year: '2010',
+            released: '2010-08-31',
         });
         expect(details).toMatchObject({
             kind: 'book',
@@ -119,6 +120,78 @@ describe('reading providers', () => {
         expect(details).not.toBeNull();
         expect(details?.bookSeries).toBeUndefined();
         expect(details?.seriesPosition).toBeNull();
+    });
+
+    it('uses the most popular edition when Hardcover has no default physical edition', async () => {
+        const queries: string[] = [];
+        const fetchJson: JsonFetcher = async (_url, _headers, _method, body) => {
+            const payload = JSON.parse(String(body));
+            queries.push(payload.query);
+            if (payload.query.includes('editions(')) {
+                expect(payload.variables).toEqual({ id: 7 });
+                return {
+                    data: {
+                        editions: [{
+                            pages: 412,
+                            release_date: '1999-05-01',
+                            publisher: { name: 'Fallback Press' },
+                            image: { url: 'https://img.example/fallback.jpg' },
+                        }],
+                    },
+                };
+            }
+            return {
+                data: {
+                    books_by_pk: {
+                        id: 7,
+                        title: 'Edition-less Book',
+                        release_date: '1998-01-01',
+                        slug: 'edition-less-book',
+                        cached_contributors: [],
+                        default_physical_edition: null,
+                    },
+                },
+            };
+        };
+
+        const details = await getHardcoverBookDetails(fetchJson, '7', 'token-1');
+        expect(queries).toHaveLength(2);
+        expect(details).toMatchObject({
+            publisher: 'Fallback Press',
+            pages: '412',
+            released: '1999-05-01',
+            poster: 'https://img.example/fallback.jpg',
+        });
+    });
+
+    it('still returns the Hardcover book when the fallback edition request fails', async () => {
+        const fetchJson: JsonFetcher = async (_url, _headers, _method, body) => {
+            if (String(body).includes('editions(')) throw new Error('offline');
+            return { data: { books_by_pk: { id: 7, title: 'Book', pages: 200, release_date: '2001-02-03' } } };
+        };
+
+        await expect(getHardcoverBookDetails(fetchJson, '7', 'token-1')).resolves.toMatchObject({
+            name: 'Book',
+            pages: '200',
+            released: '2001-02-03',
+            publisher: '',
+        });
+    });
+
+    it.each([
+        'token-1',
+        'Bearer token-1',
+        'bearer   token-1',
+        'Authorization: Bearer token-1',
+        '  authorization:token-1  ',
+    ])('sends a clean Hardcover bearer token when the key is pasted as %j', async (apiKey) => {
+        const fetchJson: JsonFetcher = async (_url, headers) => {
+            expect(headers?.Authorization).toBe('Bearer token-1');
+            expect(headers?.['User-Agent']).toContain('Lorebase');
+            return { data: { search: { results: [] } } };
+        };
+
+        await searchHardcoverBooks(fetchJson, 'dune', apiKey);
     });
 
     it('does not call Google Books without an API key', async () => {

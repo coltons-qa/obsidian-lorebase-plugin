@@ -32,6 +32,18 @@ describe('integration rate-limit detection', () => {
         expect(isRateLimitError(null)).toBe(false);
     });
 
+    it('explains Hardcover token permissions without pausing Hardcover after a 403', async () => {
+        let calls = 0;
+        __setRequestUrlMock(() => {
+            calls++;
+            return { status: 403, json: { error: 'insufficient_scope' } };
+        });
+
+        await expect(fetchJson('https://api.hardcover.app/v1/graphql')).rejects.toThrow(/read:catalog/);
+        await expect(fetchJson('https://api.hardcover.app/v1/graphql')).rejects.toThrow(/read:catalog/);
+        expect(calls).toBe(2);
+    });
+
     it('rejects a returned 429 response even when the request layer does not throw', async () => {
         __setRequestUrlMock(() => ({ status: 429, json: { message: 'slow down' } }));
 

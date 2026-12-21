@@ -89,15 +89,47 @@ export async function getHardcoverBookDetails(
     ));
     const book = getObject(getObject(root, 'data'), 'books_by_pk');
     if (!book) return null;
+    // Some books have no default physical edition. Use the most popular edition
+    // instead, so publisher, release date and page count come from one edition.
+    if (!getObject(book, 'default_physical_edition')) {
+        try {
+            const fallback = asObject(await fetchJson(
+                HARDCOVER_ENDPOINT,
+                hardcoverHeaders(apiKey),
+                'POST',
+                JSON.stringify({
+                    query: `query BookEdition($id: Int!) {
+  editions(where: {book_id: {_eq: $id}}, order_by: [{users_count: desc}, {id: asc}], limit: 1) {
+    title
+    pages
+    release_date
+    publisher { name }
+    image { url }
+  }
+}`,
+                    variables: { id: numericId },
+                })
+            ));
+            const edition = asObject(getArray(getObject(fallback, 'data'), 'editions')[0]);
+            if (edition) book.default_physical_edition = edition;
+        } catch {
+            // Edition details are optional; the book can still be added without them.
+        }
+    }
     return mapHardcoverBookDetails(book);
 }
 
 function hardcoverHeaders(apiKey: string): Record<string, string> {
-    const token = apiKey.trim();
+    // Accept a token pasted with an "Authorization:" or "Bearer" prefix.
+    const token = apiKey.trim()
+        .replace(/^authorization\s*:\s*/i, '')
+        .replace(/^bearer\s+/i, '')
+        .trim();
     return {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'Authorization': token.toLowerCase().startsWith('bearer ') ? token : `Bearer ${token}`,
+        'Authorization': `Bearer ${token}`,
+        'User-Agent': 'Lorebase/1.0 (Obsidian plugin; book metadata)',
     };
 }
 
@@ -126,6 +158,7 @@ function mapHardcoverSearchResult(raw: Record<string, unknown>): SearchResult | 
         provider: 'hardcover',
         image,
         year,
+        released: getString(book, 'release_date') || getString(document, 'release_date'),
         format: 'Book / Hardcover',
     };
 }
