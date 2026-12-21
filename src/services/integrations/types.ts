@@ -2,7 +2,7 @@ import type { ReleaseDatePrecision } from '../../utils/releaseDates';
 import type { SearchItem } from '../../modals/IntegrationModals';
 import type { AnimeFormat, AnimeStatus, ReadingStatus, VideoStatus } from '../../types';
 
-export type ProviderId = 'rawg' | 'steam' | 'igdb' | 'anilist' | 'jikan' | 'shikimori' | 'tmdb' | 'tvmaze' | 'omdb' | 'hardcover' | 'googlebooks' | 'mangaupdates' | 'mangadex';
+export type ProviderId = 'rawg' | 'steam' | 'igdb' | 'anilist' | 'jikan' | 'shikimori' | 'tmdb' | 'tvmaze' | 'omdb' | 'hardcover' | 'googlebooks' | 'openlibrary' | 'mangaupdates' | 'mangadex';
 export type MediaKind = 'games' | 'anime' | 'movies' | 'tv' | 'books' | 'manga';
 
 export interface SearchResult extends SearchItem {

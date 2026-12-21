@@ -17,6 +17,7 @@ const ATTRIBUTION_SOURCES = [
     { name: 'Shikimori', mark: 'SH', url: 'https://shikimori.one', note: 'Anime metadata and images' },
     { name: 'Hardcover', mark: 'HC', url: 'https://hardcover.app', note: 'Book metadata and cover images' },
     { name: 'Google Books', mark: 'GB', url: 'https://books.google.com', note: 'Book metadata and cover images' },
+    { name: 'Open Library', mark: 'OL', url: 'https://openlibrary.org', note: 'Book metadata and cover images' },
     { name: 'MangaUpdates', mark: 'MU', url: 'https://www.mangaupdates.com', note: 'Manga metadata and community ratings' },
     { name: 'MangaDex', mark: 'MD', url: 'https://mangadex.org', note: 'Manga metadata and cover images' },
     { name: 'TVmaze', mark: 'TV', url: 'https://www.tvmaze.com', note: 'Series metadata and images' },

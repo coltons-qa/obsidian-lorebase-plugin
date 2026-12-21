@@ -174,6 +174,7 @@ export function getDiagnosticProviderLabel(host: string): string {
     if (normalized.includes('omdbapi')) return 'OMDb';
     if (normalized.includes('hardcover')) return 'Hardcover';
     if (normalized.includes('googleapis')) return 'Google Books';
+    if (normalized.includes('openlibrary')) return 'Open Library';
     if (normalized.includes('mangaupdates')) return 'MangaUpdates';
     if (normalized.includes('mangadex')) return 'MangaDex';
     if (normalized.includes('myanimelist')) return 'MyAnimeList';

@@ -374,6 +374,8 @@ function throwIfCircuitOpen(origin: string, state: RequestState): void {
 
 function registerProviderBlock(state: RequestState, error: IntegrationRequestError): void {
     if (error.status !== 403 && error.status !== 429) return;
+    // A Hardcover 403 means the token lacks permission, not a temporary block.
+    if (error.status === 403 && safeHostname(error.origin) === 'api.hardcover.app') return;
     const fallback = error.status === 403 ? DEFAULT_FORBIDDEN_BLOCK_MS : DEFAULT_RATE_LIMIT_BLOCK_MS;
     const blockMs = Math.min(MAX_RETRY_AFTER_MS, Math.max(error.retryAfterMs, fallback));
     state.blockedUntil = Math.max(state.blockedUntil, Date.now() + blockMs);
@@ -397,6 +399,14 @@ function createHttpError(status: number, origin: string, retryAfterMs = 0): Inte
     const provider = getProviderLabel(origin);
     const waitText = retryAfterMs > 0 ? ` Try again in ${formatWaitTime(retryAfterMs)}.` : '';
     if (status === 403) {
+        if (safeHostname(origin) === 'api.hardcover.app') {
+            return new IntegrationRequestError(
+                'Hardcover rejected the API token (HTTP 403). Create or update the token with read:catalog or read:catalog:search permission in Hardcover settings.',
+                status,
+                origin,
+                retryAfterMs
+            );
+        }
         return new IntegrationRequestError(
             `${provider} temporarily denied requests (HTTP 403). Automatic requests were paused to prevent a longer block.${waitText || ' Try again in about 15 minutes.'}`,
             status,
@@ -453,6 +463,7 @@ function getRequestIntervalMs(origin: string): number {
     if (hostname === 'api.jikan.moe') return 350;
     if (hostname.endsWith('mangadex.org')) return 250;
     if (hostname.endsWith('googleapis.com')) return 250;
+    if (hostname === 'openlibrary.org') return 1_100;
     return DEFAULT_REQUEST_INTERVAL_MS;
 }
 
@@ -485,6 +496,7 @@ function getProviderLabel(origin: string): string {
     if (hostname.includes('omdbapi')) return 'OMDb';
     if (hostname.includes('hardcover')) return 'Hardcover';
     if (hostname.includes('googleapis')) return 'Google Books';
+    if (hostname.includes('openlibrary')) return 'Open Library';
     if (hostname.includes('mangaupdates')) return 'MangaUpdates';
     if (hostname.includes('mangadex')) return 'MangaDex';
     return 'Provider';

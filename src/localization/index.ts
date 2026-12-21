@@ -91,7 +91,7 @@ export type TranslationKey =
     | 'settingsIntegrationsProviderRawg' | 'settingsIntegrationsProviderSteam' | 'settingsIntegrationsProviderIgdb'
     | 'settingsIntegrationsProviderAnilist' | 'settingsIntegrationsProviderJikan' | 'settingsIntegrationsProviderShikimori'
     | 'settingsIntegrationsProviderTmdb' | 'settingsIntegrationsProviderTvmaze' | 'settingsIntegrationsProviderOmdb'
-    | 'settingsIntegrationsProviderHardcover' | 'settingsIntegrationsProviderGooglebooks'
+    | 'settingsIntegrationsProviderHardcover' | 'settingsIntegrationsProviderGooglebooks' | 'settingsIntegrationsProviderOpenlibrary'
     | 'settingsIntegrationsProviderMangaupdates' | 'settingsIntegrationsProviderMangadex'
     | 'settingsIntegrationsProviderKeyRequired' | 'settingsIntegrationsProviderKeyOptional'
     | 'settingsIntegrationsProviderKeyPlaceholder'
@@ -479,6 +479,7 @@ const EN: Record<TranslationKey, string> = {
     settingsIntegrationsProviderOmdb: 'OMDb (Movies & TV Series)',
     settingsIntegrationsProviderHardcover: 'Hardcover (Books)',
     settingsIntegrationsProviderGooglebooks: 'Google Books (Books)',
+    settingsIntegrationsProviderOpenlibrary: 'Open Library (Books)',
     settingsIntegrationsProviderMangaupdates: 'MangaUpdates (Manga)',
     settingsIntegrationsProviderMangadex: 'MangaDex (Manga)',
     settingsIntegrationsProviderKeyRequired: 'API key required',
@@ -1177,6 +1178,7 @@ const RU: Record<TranslationKey, string> = {
     settingsIntegrationsProviderOmdb: 'OMDb (Фильмы и сериалы)',
     settingsIntegrationsProviderHardcover: 'Hardcover (Книги)',
     settingsIntegrationsProviderGooglebooks: 'Google Books (Книги)',
+    settingsIntegrationsProviderOpenlibrary: 'Open Library (Книги)',
     settingsIntegrationsProviderMangaupdates: 'MangaUpdates (Манга)',
     settingsIntegrationsProviderMangadex: 'MangaDex (Манга)',
     settingsIntegrationsProviderKeyRequired: 'Нужен API ключ',
@@ -1881,6 +1883,7 @@ const UK: Record<TranslationKey, string> = {
     settingsIntegrationsProviderOmdb: 'OMDb (Фільми та серіали)',
     settingsIntegrationsProviderHardcover: 'Hardcover (Книги)',
     settingsIntegrationsProviderGooglebooks: 'Google Books (Книги)',
+    settingsIntegrationsProviderOpenlibrary: 'Open Library (Книги)',
     settingsIntegrationsProviderMangaupdates: 'MangaUpdates (Манга)',
     settingsIntegrationsProviderMangadex: 'MangaDex (Манга)',
     settingsIntegrationsProviderKeyRequired: 'Потрібен API key',

@@ -526,7 +526,7 @@ export interface BookItem extends BaseMediaItem {
     dateAdded: number;
     lastModified: number;
     sourceUrl?: string | null;
-    integrationProvider?: 'hardcover' | 'googlebooks' | null;
+    integrationProvider?: 'hardcover' | 'googlebooks' | 'openlibrary' | null;
     integrationId?: string | null;
     relatedMedia?: RelatedMediaLink[];
 }
@@ -778,7 +778,7 @@ interface IntegrationProviderSettings {
 
 /** Media template settings */
 export interface IntegrationTemplateSettings {
-    provider: 'rawg' | 'steam' | 'igdb' | 'anilist' | 'jikan' | 'shikimori' | 'tmdb' | 'tvmaze' | 'omdb' | 'hardcover' | 'googlebooks' | 'mangaupdates' | 'mangadex';
+    provider: 'rawg' | 'steam' | 'igdb' | 'anilist' | 'jikan' | 'shikimori' | 'tmdb' | 'tvmaze' | 'omdb' | 'hardcover' | 'googlebooks' | 'openlibrary' | 'mangaupdates' | 'mangadex';
     templateEnabled: boolean;
     templateMode?: TemplateMode;
     templateFields?: string[];
@@ -811,6 +811,7 @@ interface IntegrationsSettings {
         omdb: IntegrationProviderSettings;
         hardcover: IntegrationProviderSettings;
         googlebooks: IntegrationProviderSettings;
+        openlibrary: IntegrationProviderSettings;
         mangaupdates: IntegrationProviderSettings;
         mangadex: IntegrationProviderSettings;
     };

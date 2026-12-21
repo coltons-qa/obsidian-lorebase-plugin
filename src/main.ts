@@ -484,7 +484,7 @@ export default class LorebasePlugin extends Plugin {
                 integrations.media.anime.provider = 'anilist';
             }
             const booksProvider = String(integrations.media?.books?.provider ?? '');
-            if (!['hardcover', 'googlebooks'].includes(booksProvider)) {
+            if (!['hardcover', 'googlebooks', 'openlibrary'].includes(booksProvider)) {
                 integrations.media.books.provider = 'hardcover';
             }
             const mangaProvider = String(integrations.media?.manga?.provider ?? '');
