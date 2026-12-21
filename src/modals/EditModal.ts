@@ -21,6 +21,7 @@ import { removeModalCloseButton } from './modalChrome';
 import { formatPartialDateForInput, HierarchicalDatePicker, validateDatePickers } from './HierarchicalDatePicker';
 import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDates';
 import { windowOf } from '../utils/timers';
+import { appendEditorTemplate } from './editorTemplate';
 
 /**
  * HowLongToBeat times as the editor shows them. Steam Sync and imports write the
@@ -176,7 +177,7 @@ export class EditModal extends Modal {
         this.modalEl.addEventListener('keydown', this.onKeydown);
 
         const root = contentEl.createDiv({ cls: 'lorebase-editmode-root lorebase-modal-panel' });
-        root.appendChild(this.createTemplateFragment(this.buildTemplate()));
+        appendEditorTemplate(root, this.buildTemplate());
         this.bindStaticContent(root);
         this.bindHeader(root);
         this.bindMobileNavigation(root);
@@ -207,15 +208,6 @@ export class EditModal extends Modal {
         this.modalEl.removeEventListener('keydown', this.onKeydown);
         contentEl.empty();
         this.modalEl.removeClass('lorebase-editmode-modal-shell');
-    }
-
-    private createTemplateFragment(template: string): DocumentFragment {
-        const parsed = new DOMParser().parseFromString(template, 'text/html');
-        const fragment = createFragment();
-        for (const child of Array.from(parsed.body.childNodes)) {
-            fragment.appendChild(child.cloneNode(true));
-        }
-        return fragment;
     }
 
     private buildTemplate(): string {

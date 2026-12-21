@@ -18,6 +18,7 @@ import { toEditorPersonalDate, toStoredPersonalDate } from '../utils/personalDat
 import { bindEditorToRelatedClick, bindRelatedItemClick, type RelatedItemClickHandler } from './RelatedMediaEditor';
 import { reconcileRelatedTypes } from './RelatedMediaEditor';
 import { windowOf } from '../utils/timers';
+import { appendEditorTemplate } from './editorTemplate';
 
 type VideoItem = MovieItem | TvItem;
 type VideoUpdates = Partial<VideoItem> & Record<string, unknown>;
@@ -141,7 +142,7 @@ export class VideoEditModal extends Modal {
         this.modalEl.addEventListener('keydown', this.onKeydown);
 
         const root = contentEl.createDiv({ cls: 'lorebase-editmode-root lorebase-editmode-video-root lorebase-modal-panel' });
-        root.appendChild(this.createTemplateFragment(this.buildTemplate()));
+        appendEditorTemplate(root, this.buildTemplate());
         this.bindStaticContent(root);
         this.bindHeader(root);
         this.bindQuickSettings(root);
@@ -438,15 +439,6 @@ export class VideoEditModal extends Modal {
                 </div>
             </label>
         `;
-    }
-
-    private createTemplateFragment(template: string): DocumentFragment {
-        const parsed = new DOMParser().parseFromString(template, 'text/html');
-        const fragment = createFragment();
-        for (const child of Array.from(parsed.body.childNodes)) {
-            fragment.appendChild(child.cloneNode(true));
-        }
-        return fragment;
     }
 
     private bindStaticContent(root: HTMLElement): void {
