@@ -242,7 +242,7 @@ describe('reading providers', () => {
         const results = await searchGoogleBooks(fetchJson, 'dune', 'test-key');
         const details = await getGoogleBooksDetails(fetchJson, results[0].id, 'test-key');
 
-        expect(results[0]).toMatchObject({ id: 'gb-1', title: 'Dune', provider: 'googlebooks' });
+        expect(results[0]).toMatchObject({ id: 'gb-1', title: 'Dune', provider: 'googlebooks', year: '1965', released: '1965-08-01' });
         expect(results[0].image).toBe('https://books.example/dune.jpg');
         expect(details).toMatchObject({
             kind: 'book',
