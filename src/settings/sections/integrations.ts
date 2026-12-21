@@ -18,7 +18,7 @@ import { addLorebaseDropdown } from './customDropdown';
 import { createMediaTabs } from './mediaTabs';
 import type { MediaTypeKey, SettingsSectionContext, TemplateFieldDef } from './types';
 
-type ProviderSettingsId = 'rawg' | 'steam' | 'igdb' | 'anilist' | 'jikan' | 'shikimori' | 'tmdb' | 'tvmaze' | 'omdb' | 'hardcover' | 'googlebooks' | 'mangaupdates' | 'mangadex';
+type ProviderSettingsId = 'rawg' | 'steam' | 'igdb' | 'anilist' | 'jikan' | 'shikimori' | 'tmdb' | 'tvmaze' | 'omdb' | 'hardcover' | 'googlebooks' | 'openlibrary' | 'mangaupdates' | 'mangadex';
 
 interface ProviderSettingsDef {
     id: ProviderSettingsId;
@@ -286,6 +286,7 @@ export function renderIntegrationsSection(context: SettingsSectionContext, conta
     const bookProviders: ProviderSettingsDef[] = [
         { id: 'hardcover', label: 'Hardcover', detailLabel: t('settingsIntegrationsProviderHardcover'), needsKey: true },
         { id: 'googlebooks', label: 'Google Books', detailLabel: t('settingsIntegrationsProviderGooglebooks'), needsKey: true, showKeyInput: true },
+        { id: 'openlibrary', label: 'Open Library', detailLabel: t('settingsIntegrationsProviderOpenlibrary'), needsKey: false },
     ];
     const mangaProviders: ProviderSettingsDef[] = [
         { id: 'anilist', label: 'AniList', detailLabel: t('settingsIntegrationsProviderAnilist'), needsKey: false },

@@ -18,6 +18,7 @@ import { keyOf } from '../fields/frontmatterIO';
 import { getAniListDetails, getAniListMangaDetails, searchAniList, searchAniListManga } from './integrations/providers/anilist';
 import { getJikanDetails, getLegacyJikanMangaDetails, searchJikan } from './integrations/providers/jikan';
 import { getGoogleBooksDetails, searchGoogleBooks } from './integrations/providers/googlebooks';
+import { getOpenLibraryDetails, searchOpenLibrary } from './integrations/providers/openlibrary';
 import { getHardcoverBookDetails, searchHardcoverBooks } from './integrations/providers/hardcover';
 import { getIgdbDetails, getIgdbDlcForGame, searchIgdb } from './integrations/providers/igdb';
 import { getMangaUpdatesDetails, searchMangaUpdates } from './integrations/providers/mangaupdates';
@@ -343,7 +344,7 @@ export class IntegrationService {
                 ? 'matrix'
                 : providerId === 'tvmaze'
                     ? 'breaking bad'
-                : providerId === 'hardcover' || providerId === 'googlebooks'
+                : providerId === 'hardcover' || providerId === 'googlebooks' || providerId === 'openlibrary'
                     ? 'tolkien'
                 : providerId === 'mangaupdates' || providerId === 'mangadex'
                     ? 'berserk'
@@ -358,7 +359,7 @@ export class IntegrationService {
                 ? 'tv'
                 : providerId === 'tmdb' || providerId === 'omdb'
                     ? 'movies'
-                    : providerId === 'hardcover' || providerId === 'googlebooks'
+                    : providerId === 'hardcover' || providerId === 'googlebooks' || providerId === 'openlibrary'
                         ? 'books'
                         : providerId === 'mangaupdates' || providerId === 'mangadex'
                             ? 'manga'
@@ -803,6 +804,7 @@ export class IntegrationService {
             tvmaze: 'TVmaze',
             hardcover: 'Hardcover',
             googlebooks: 'Google Books',
+            openlibrary: 'Open Library',
             mangaupdates: 'MangaUpdates',
             mangadex: 'MangaDex',
         };
@@ -1034,6 +1036,7 @@ export class IntegrationService {
                             ? [
                                 { id: 'hardcover', label: 'Hardcover' },
                                 { id: 'googlebooks', label: 'Google Books' },
+                                { id: 'openlibrary', label: 'Open Library' },
                             ]
                             : [
                                 { id: 'anilist', label: 'AniList' },
@@ -1066,6 +1069,7 @@ export class IntegrationService {
             || value === 'omdb'
             || value === 'hardcover'
             || value === 'googlebooks'
+            || value === 'openlibrary'
             || value === 'mangaupdates'
             || value === 'mangadex';
     }
@@ -1197,6 +1201,12 @@ export class IntegrationService {
                     pageSize: options.pageSize,
                 });
                 break;
+            case 'openlibrary':
+                results = await searchOpenLibrary(fetchJson, query, {
+                    page: options.page,
+                    pageSize: options.pageSize,
+                });
+                break;
             case 'mangaupdates':
                 results = await searchMangaUpdates(fetchJson, query, {
                     page: options.page,
@@ -1279,6 +1289,8 @@ export class IntegrationService {
                 return getHardcoverBookDetails(fetchJson, id, apiKey);
             case 'googlebooks':
                 return getGoogleBooksDetails(fetchJson, id, apiKey);
+            case 'openlibrary':
+                return getOpenLibraryDetails(fetchJson, id);
             case 'mangaupdates':
                 return getMangaUpdatesDetails(fetchJson, id);
             case 'mangadex':
@@ -1504,6 +1516,7 @@ export class IntegrationService {
         if (provider === 'omdb') return 'IMDb';
         if (provider === 'rawg') return 'RAWG';
         if (provider === 'googlebooks') return 'Google Books';
+        if (provider === 'openlibrary') return 'Open Library';
         if (provider === 'hardcover') return 'Hardcover';
         if (provider === 'steam') return 'Steam';
         if (provider === 'igdb') return 'IGDB';

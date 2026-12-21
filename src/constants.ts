@@ -417,6 +417,7 @@ export const DEFAULT_SETTINGS: LorebaseSettings = {
             omdb: { enabled: false, apiKey: '' },
             hardcover: { enabled: true, apiKey: '' },
             googlebooks: { enabled: false, apiKey: '' },
+            openlibrary: { enabled: true },
             mangaupdates: { enabled: true },
             mangadex: { enabled: true },
         },

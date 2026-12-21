@@ -68,7 +68,7 @@ export function normalizeCommunityRating(provider: ProviderId, value: unknown): 
     const raw = toFiniteNumber(value);
     if (raw === null) return null;
     let percent = raw;
-    if (provider === 'rawg' || provider === 'googlebooks' || provider === 'hardcover') {
+    if (provider === 'rawg' || provider === 'googlebooks' || provider === 'hardcover' || provider === 'openlibrary') {
         percent = raw <= 5 ? raw * 20 : raw;
     } else if (provider !== 'steam' && provider !== 'igdb') {
         // IGDB scores are already 0 to 100, so a low score such as 9 must not be

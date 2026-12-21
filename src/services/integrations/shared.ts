@@ -463,6 +463,7 @@ function getRequestIntervalMs(origin: string): number {
     if (hostname === 'api.jikan.moe') return 350;
     if (hostname.endsWith('mangadex.org')) return 250;
     if (hostname.endsWith('googleapis.com')) return 250;
+    if (hostname === 'openlibrary.org') return 1_100;
     return DEFAULT_REQUEST_INTERVAL_MS;
 }
 
@@ -495,6 +496,7 @@ function getProviderLabel(origin: string): string {
     if (hostname.includes('omdbapi')) return 'OMDb';
     if (hostname.includes('hardcover')) return 'Hardcover';
     if (hostname.includes('googleapis')) return 'Google Books';
+    if (hostname.includes('openlibrary')) return 'Open Library';
     if (hostname.includes('mangaupdates')) return 'MangaUpdates';
     if (hostname.includes('mangadex')) return 'MangaDex';
     return 'Provider';

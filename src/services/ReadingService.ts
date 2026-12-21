@@ -126,7 +126,7 @@ export class ReadingService {
                     pageTotal: parseNumber(readFrontmatterValue(metadata, [keyOf(K, 'pageTotal')])),
                     chapterCurrent: parseNumber(readFrontmatterValue(metadata, [keyOf(K, 'chapterCurrent')])),
                     chapterTotal: parseNumber(readFrontmatterValue(metadata, [keyOf(K, 'chapterTotal')])),
-                    integrationProvider: base.integrationProvider === 'hardcover' || base.integrationProvider === 'googlebooks'
+                    integrationProvider: base.integrationProvider === 'hardcover' || base.integrationProvider === 'googlebooks' || base.integrationProvider === 'openlibrary'
                         ? base.integrationProvider
                         : null,
                 } as BookItem;
@@ -447,7 +447,7 @@ export class ReadingService {
 
     private normalizeProvider(value: string): string | null {
         const normalized = value.trim().toLowerCase();
-        return ['hardcover', 'googlebooks', 'anilist', 'jikan', 'shikimori', 'mangaupdates', 'mangadex'].includes(normalized)
+        return ['hardcover', 'googlebooks', 'openlibrary', 'anilist', 'jikan', 'shikimori', 'mangaupdates', 'mangadex'].includes(normalized)
             ? normalized
             : null;
     }

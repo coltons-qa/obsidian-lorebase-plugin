@@ -10,7 +10,7 @@ describe('provider compatibility matrix', () => {
         ['anime', ['anilist', 'jikan', 'shikimori']],
         ['movies', ['tmdb', 'omdb']],
         ['tv', ['tmdb', 'tvmaze', 'omdb']],
-        ['books', ['hardcover', 'googlebooks']],
+        ['books', ['hardcover', 'googlebooks', 'openlibrary']],
         ['manga', ['anilist', 'shikimori', 'mangaupdates', 'mangadex']],
     ])('offers only compatible providers for %s', (kind, expected) => {
         const settings = structuredClone(DEFAULT_SETTINGS);

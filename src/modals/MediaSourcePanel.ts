@@ -112,6 +112,11 @@ function resolveSourceUrl(item: MediaItem, identity = resolveSourceIdentity(item
         case 'tvmaze': return `https://www.tvmaze.com/shows/${encodedId}`;
         case 'omdb': return `https://www.imdb.com/title/${encodedId}/`;
         case 'googlebooks': return `https://books.google.com/books?id=${encodedId}`;
+        case 'openlibrary': {
+            const olid = id.toUpperCase();
+            if (!/^OL[1-9]\d*[WM]$/.test(olid)) return null;
+            return `https://openlibrary.org/${olid.endsWith('W') ? 'works' : 'books'}/${olid}`;
+        }
         case 'mangaupdates': return `https://www.mangaupdates.com/series/${encodedId}`;
         case 'mangadex': return `https://mangadex.org/title/${encodedId}`;
         default: return null;
@@ -134,6 +139,7 @@ function resolveSourceIdentity(item: MediaItem): { provider: string; id: string 
         { provider: 'tvmaze', pattern: /tvmaze\.com\/shows\/(\d+)/i },
         { provider: 'omdb', pattern: /imdb\.com\/title\/(tt\d+)/i },
         { provider: 'googlebooks', pattern: /books\.google\.[^/?#]+\/books\?[^#]*\bid=([^&#]+)/i },
+        { provider: 'openlibrary', pattern: /openlibrary\.org\/(?:works|books)\/(OL[1-9]\d*[WM])/i },
         { provider: 'mangaupdates', pattern: /mangaupdates\.com\/series\/([^/?#]+)/i },
         { provider: 'mangadex', pattern: /mangadex\.org\/title\/([^/?#]+)/i },
     ];
