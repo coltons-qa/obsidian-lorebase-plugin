@@ -20,6 +20,7 @@ import {
     isProviderBlockedError,
     shouldLoadHowLongToBeat,
 } from './integrations/shared';
+import { PROVIDER_REQUEST_TIMEOUT_MS, requestWithDeadline } from './integrations/requestDeadline';
 import { recordIntegrationDiagnostic } from './integrations/diagnostics';
 import { isEmptyIncoming, mergeProviderMetadata } from './integrations/enrichment';
 
@@ -69,6 +70,9 @@ export interface SteamSyncItemResult {
 export class SteamSyncController {
     private paused = false;
     private cancelled = false;
+    private readonly abortController = new AbortController();
+    /** Aborts when the sync is cancelled, so a request already running stops being waited on. */
+    readonly signal = this.abortController.signal;
     private waiters = new Set<() => void>();
     private listeners = new Set<() => void>();
 
@@ -89,6 +93,7 @@ export class SteamSyncController {
         if (this.cancelled) return;
         this.cancelled = true;
         this.paused = false;
+        this.abortController.abort();
         this.releaseWaiters();
         this.notify();
     }
@@ -164,20 +169,31 @@ export class SteamSyncService {
     private detailsCache = new Map<number, GameDetails | null>();
     private seriesByAppId = new Map<number, string>();
     private warnings: string[] = [];
+    /** The running sync's cancel signal. Requests made while it's set stop waiting when it aborts. */
+    private activeSignal?: AbortSignal;
 
     constructor(app: App, metadataService: MetadataService) {
         this.app = app;
         this.metadataService = metadataService;
-        this.jsonFetcher = getJsonFetcher((url, headers, method, body) => fetchJson(url, headers, method, body, {
+        this.jsonFetcher = getJsonFetcher((url, headers, method, body) => this.cancellable(() => fetchJson(url, headers, method, body, {
             rateLimitMessage: 'Steam request was rate limited.',
             htmlJsonMessage: 'Steam returned HTML instead of JSON.',
-        }));
+        })));
         // The series lookup goes to IGDB, so it needs its own failure messages:
         // reusing the Steam fetcher would report an IGDB outage as a Steam error.
-        this.igdbFetcher = getJsonFetcher((url, headers, method, body) => fetchJson(url, headers, method, body, {
+        this.igdbFetcher = getJsonFetcher((url, headers, method, body) => this.cancellable(() => fetchJson(url, headers, method, body, {
             rateLimitMessage: 'IGDB request was rate limited.',
             htmlJsonMessage: 'IGDB returned HTML instead of JSON.',
-        }));
+        })));
+    }
+
+    /**
+     * Runs a request so that cancelling the current sync stops the wait right
+     * away. Obsidian can't stop the request itself, so a late answer is ignored.
+     */
+    private cancellable<T>(request: () => Promise<T>): Promise<T> {
+        const signal = this.activeSignal;
+        return signal ? requestWithDeadline(request, PROVIDER_REQUEST_TIMEOUT_MS, signal) : request();
     }
 
     async getOwnedGames(steamId: string, apiKey?: string): Promise<SteamOwnedGame[]> {
@@ -280,7 +296,8 @@ export class SteamSyncService {
             imageExists: imageUrlExists,
             steamGridDb: settings?.integrations?.providers.steamgriddb,
         });
-        this.detailsCache.set(appId, details);
+        // A lookup cut short by cancelling may have come back empty; don't remember that.
+        if (!this.activeSignal?.aborted) this.detailsCache.set(appId, details);
         return details;
     }
 
@@ -297,6 +314,16 @@ export class SteamSyncService {
     }
 
     async sync(settings: LorebaseSettings, options: SteamSyncOptions = {}): Promise<SteamSyncResult> {
+        const signal = options.control?.signal;
+        this.activeSignal = signal;
+        try {
+            return await this.runSync(settings, options);
+        } finally {
+            if (this.activeSignal === signal) this.activeSignal = undefined;
+        }
+    }
+
+    private async runSync(settings: LorebaseSettings, options: SteamSyncOptions): Promise<SteamSyncResult> {
         const steamSettings = settings.steamSync;
         this.clearWarnings();
 
@@ -363,6 +390,12 @@ export class SteamSyncService {
                 }
 
                 const details = await this.enrichGame(candidate.appId, settings) ?? this.buildFallbackDetails(candidate);
+                // Cancelling can cut the lookup short; don't write a note from partial data.
+                if (options.control?.isCancelled()) {
+                    options.onHalt?.('cancelled');
+                    halted = true;
+                    break;
+                }
                 if (/^Steam App \d+$/.test(candidate.name) && details.name && details.name !== 'Unknown') {
                     candidate.name = details.name;
                 }
@@ -377,6 +410,11 @@ export class SteamSyncService {
 
                 const fullPath = this.getUniquePath(settings.games.folderPath, game.details.name || game.name);
                 const content = await this.buildNewGameContent(template, game, steamSettings, settings);
+                if (options.control?.isCancelled()) {
+                    options.onHalt?.('cancelled');
+                    halted = true;
+                    break;
+                }
                 await this.app.vault.create(fullPath, content);
                 const createdFile = this.app.vault.getAbstractFileByPath(fullPath);
                 if (createdFile instanceof TFile) {
@@ -386,6 +424,11 @@ export class SteamSyncService {
                 result.created++;
                 this.emitItemResult(candidate, 'created', itemStartedAt, options);
             } catch (error) {
+                if (options.control?.isCancelled()) {
+                    options.onHalt?.('cancelled');
+                    halted = true;
+                    break;
+                }
                 console.error('[Steam Sync] Failed to import game', candidate, error);
                 result.failed++;
                 this.emitItemResult(candidate, 'failed', itemStartedAt, options, undefined, error);
@@ -730,7 +773,7 @@ export class SteamSyncService {
                 this.seriesByAppId.set(numericAppId, name);
             }
         }
-        if (failed) {
+        if (failed && !options.control?.isCancelled()) {
             this.warnings.push('Some game series could not be loaded from IGDB.');
         }
     }
@@ -1004,7 +1047,7 @@ export class SteamSyncService {
     }
 
     private async fetchText(url: string): Promise<string> {
-        return fetchIntegrationText(url);
+        return this.cancellable(() => fetchIntegrationText(url));
     }
 
     private isRecoverableWishlistError(error: unknown): boolean {

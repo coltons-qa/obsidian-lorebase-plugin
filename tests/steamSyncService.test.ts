@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TFile, TFolder, __setRequestUrlMock } from './mocks/obsidian';
 import { DEFAULT_SETTINGS } from '../src/constants';
 import { SteamSyncController, SteamSyncService } from '../src/services/SteamSyncService';
@@ -475,6 +475,47 @@ describe('SteamSyncService', () => {
             detail: 'Игра уже есть в LOREBASE; в настройках дубликатов выбран режим «Пропускать».',
         }]);
         expect(haltReasons).toEqual(['cancelled']);
+    });
+
+    it('aborts its signal when cancelled', () => {
+        const controller = new SteamSyncController();
+        expect(controller.signal.aborted).toBe(false);
+        controller.cancel();
+        expect(controller.signal.aborted).toBe(true);
+    });
+
+    it('stops waiting on a running Steam request when cancelled, without writing a note', async () => {
+        let requested = 0;
+        __setRequestUrlMock((options) => {
+            const url = typeof options === 'string' ? options : options.url;
+            if (url.includes('appdetails')) requested++;
+            return new Promise(() => {});
+        });
+        const app = createMockApp();
+        const settings = cloneSettings();
+        const service = createSteamSyncService(app);
+        const controller = new SteamSyncController();
+        const haltReasons: string[] = [];
+        const itemResults: string[] = [];
+
+        const syncing = service.sync(settings, {
+            candidates: [
+                { appId: 10, name: 'Portal', playtimeForever: 10, source: 'owned' },
+                { appId: 20, name: 'Half Life', playtimeForever: 20, source: 'owned' },
+            ],
+            control: controller,
+            onItemResult: (item) => itemResults.push(item.outcome),
+            onHalt: (reason) => haltReasons.push(reason),
+        });
+        await vi.waitFor(() => expect(requested).toBeGreaterThan(0));
+        controller.cancel();
+        const result = await syncing;
+
+        expect(result).toEqual({ created: 0, updated: 0, skipped: 0, failed: 0 });
+        expect(itemResults).toEqual([]);
+        expect(haltReasons).toEqual(['cancelled']);
+        expect(app.vault.created).toEqual({});
+        expect(requested).toBe(1);
     });
 
     it('loads owned games with playtime in minutes', async () => {
